@@ -116,6 +116,12 @@
     .add-row { margin-top: 13px; }
     #tracker-view .tracker-layout > * { min-width:0; }
     .balance-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:14px; }
+    .account-group { border-top:1px solid #e6ecf2; padding:14px 0; }
+    .account-group h3 { margin:0 0 8px; }
+    .account-entry { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto; gap:8px; align-items:end; margin-bottom:8px; }
+    .account-entry label { display:grid; gap:4px; }
+    .account-entry input { width:100%; min-width:0; }
+    @media(max-width:480px) { .account-entry {grid-template-columns:minmax(0,1fr) auto;} .account-entry label:first-child {grid-column:1/-1;} }
     .balance-grid label { display:grid; gap:5px; }
     #resume-work { margin: 6px 0; }
     .snapshot { width:100%; color:var(--ink); background:var(--surface); align-items:center; text-align:left; }
@@ -197,7 +203,8 @@
             <button class="button quiet add-row" data-add="bonds">Add bond holding</button>
           </section>
           <section class="panel" aria-labelledby="balance-title">
-            <div class="panel-head"><h2 id="balance-title">Cash, SRS, CPF &amp; Property (SGD)</h2></div>
+            <div class="panel-head"><h2 id="balance-title">Cash, Bank accounts, SRS, CPF &amp; Property (SGD)</h2></div>
+            <div id="named-accounts"></div>
             <div class="balance-grid" id="balance-grid"></div>
           </section>
           <section id="legacy-assets" class="panel" aria-labelledby="asset-title">
@@ -295,7 +302,25 @@ const BLOG_POSTS = [];
     }
     function closeArticle() { $("#article-reader").classList.add("hidden"); $("#blog-home").classList.remove("hidden"); }
 
-    const balanceLabels = {cash: "Cash & bank accounts", srs: "SRS cash balance", oa: "CPF OA", sa: "CPF SA", ma: "CPF MA", property: "Property value"};
+    const balanceLabels = {srs: "SRS cash balance", oa: "CPF OA", sa: "CPF SA", ma: "CPF MA"};
+    const accountTypes = {
+      cash: {title: "Cash", name: "Cash account"},
+      bank: {title: "Bank accounts", name: "Bank account"},
+      property: {title: "Property", name: "Property"}
+    };
+    function newAccount(type, name = accountTypes[type].name, amount = 0) {
+      return {id: id(), type, name, amount};
+    }
+    function migrateAccounts(book) {
+      if (Array.isArray(book.accounts)) return;
+      const balances = book.balances;
+      book.accounts = Object.keys(accountTypes).map(type => newAccount(type));
+      for (const row of book.accounts) {
+        row.amount = number(balances[row.type]);
+        if (row.type === "cash" && row.amount) row.name = "Cash & bank accounts (previous balance)";
+        delete balances[row.type];
+      }
+    }
     const metricLabels = {netWorth: "Total net worth", liquid: "Liquid net worth", cpf: "Total CPF", liabilities: "Total liabilities"};
     function assetCategory(row) {
       const text = (row.type + " " + row.label).toLowerCase();
@@ -323,7 +348,7 @@ const BLOG_POSTS = [];
     function loadTracker() {
       const saved = safeRead(TRACKER_KEY, null);
       const fresh = defaultTracker();
-      if (!saved || typeof saved !== "object") return fresh;
+      if (!saved || typeof saved !== "object") { migrateAccounts(fresh); return fresh; }
       const result = { ...fresh, ...saved, fx: { ...fresh.fx, ...(saved.fx || {}) }, holdings: Array.isArray(saved.holdings) ? saved.holdings : fresh.holdings, assets: Array.isArray(saved.assets) ? saved.assets : fresh.assets, liabilities: Array.isArray(saved.liabilities) ? saved.liabilities : fresh.liabilities, snapshots: Array.isArray(saved.snapshots) ? saved.snapshots : [] };
       if (!Array.isArray(result.bonds)) result.bonds = [];
       if (!result.balances || typeof result.balances !== "object") result.balances = {};
@@ -336,12 +361,16 @@ const BLOG_POSTS = [];
           }
           const label = String(row.label || "").trim().toLowerCase();
           const generic = ["", "cash", "cash & bank accounts", "srs", "srs cash", "cpf oa", "cpf sa", "cpf ma", "property", "property value", "emergency fund"].includes(label);
-          if (generic && row.currency === "SGD" && Object.hasOwn(balanceLabels, category)) {
+          if (generic && row.currency === "SGD" && (Object.hasOwn(balanceLabels, category) || Object.hasOwn(accountTypes, category))) {
             result.balances[category] = number(result.balances[category]) + number(row.amount);
             return false;
           }
           return number(row.amount) !== 0 || !(row.label === "CPF" && row.type === "CPF");
         });
+      }
+      migrateAccounts(result);
+      for (const snapshot of result.snapshots) {
+        if (snapshot.positions) migrateAccounts(snapshot.positions);
       }
       return result;
     }
@@ -366,11 +395,15 @@ const BLOG_POSTS = [];
     function totals(book = tracker) {
       const balances = book.balances;
       const { investments } = investmentTotals(book);
-      const accounts = Object.keys(balanceLabels).reduce((sum, key) => sum + number(balances[key]), 0);
+      const fixedBalances = Object.keys(balanceLabels).reduce((sum, key) => sum + number(balances[key]), 0);
       const liabilities = book.liabilities.reduce((sum, row) => sum + sgdValue(row, book), 0);
       let cpf = number(balances.oa) + number(balances.sa) + number(balances.ma);
-      let excluded = cpf + number(balances.property);
-      let totalAssets = accounts + investments;
+      let excluded = cpf;
+      let totalAssets = fixedBalances + investments;
+      for (const row of book.accounts) {
+        totalAssets += number(row.amount);
+        if (row.type === "property") excluded += number(row.amount);
+      }
       for (const row of book.assets) {
         const value = sgdValue(row, book), category = assetCategory(row);
         totalAssets += value;
@@ -381,6 +414,12 @@ const BLOG_POSTS = [];
       return { netWorth, liquid: netWorth - excluded, cpf, liabilities };
     }
     const currencyOptions = selected => CURRENCIES.map(currency => `<option value="${currency}" ${currency === selected ? "selected" : ""}>${currency}</option>`).join("");
+    function renderMetrics(summary) {
+      const captions = {netWorth: "Assets less all liabilities", liquid: "Excludes CPF and property", cpf: "OA + SA + MA", liabilities: "Mortgage, loans and cards"};
+      $("#metric-grid").innerHTML = Object.entries(metricLabels).map(([key, label]) =>
+        `<div class="metric ${key === "netWorth" ? "net" : ""}"><span>${label}</span><strong>${summary[key] == null ? "—" : money(summary[key])}</strong><small>${captions[key]}</small></div>`
+      ).join("");
+    }
     function renderTracker() {
       const book = selectedSnapshot?.positions || tracker;
       const totalOnly = selectedSnapshot && !selectedSnapshot.positions;
@@ -391,10 +430,16 @@ const BLOG_POSTS = [];
       $("#position-panels").classList.toggle("hidden", Boolean(totalOnly));
       $("#fx-grid").closest("section").classList.toggle("hidden", Boolean(totalOnly));
       const summary = totalOnly ? selectedSnapshot : totals(book);
-      const captions = {netWorth: "Assets less all liabilities", liquid: "Excludes CPF and property", cpf: "OA + SA + MA", liabilities: "Mortgage, loans and cards"};
-      $("#metric-grid").innerHTML = Object.entries(metricLabels).map(([key, label]) =>
-        `<div class="metric ${key === "netWorth" ? "net" : ""}"><span>${label}</span><strong>${summary[key] == null ? "—" : money(summary[key])}</strong><small>${captions[key]}</small></div>`
-      ).join("");
+      renderMetrics(summary);
+      $("#named-accounts").innerHTML = Object.entries(accountTypes).map(([type, info]) => {
+        const rows = book.accounts.filter(row => row.type === type).map(row => `
+          <div class="account-entry" data-account-id="${escapeHTML(row.id)}">
+            <label>${info.name} name<input data-account-field="name" value="${escapeHTML(row.name)}"></label>
+            <label>${type === "property" ? "Value" : "Balance"} (SGD)<input data-account-field="amount" type="number" step="any" value="${number(row.amount)}"></label>
+            <button class="button danger tiny" data-remove-account aria-label="Remove ${escapeHTML(row.name)}">×</button>
+          </div>`).join("");
+        return `<section class="account-group"><h3>${info.title}</h3>${rows}<button class="button quiet" data-add-account="${type}">Add ${info.name.toLowerCase()}</button></section>`;
+      }).join("");
       $("#balance-grid").innerHTML = Object.entries(balanceLabels).map(([key,label]) =>
         `<label>${label}<input data-balance="${key}" type="number" min="0" step="any" value="${number(book.balances[key])}"></label>`
       ).join("");
@@ -535,8 +580,8 @@ const BLOG_POSTS = [];
     function saveSnapshot() {
       const current = totals(), date = tracker.valuationDate || todayISO();
       tracker.snapshots = tracker.snapshots.filter(row => row.date !== date);
-      const { holdings, bonds, balances, assets, liabilities, fx, marketUpdated } = tracker;
-      const positions = structuredClone({ holdings, bonds, balances, assets, liabilities, fx, marketUpdated });
+      const { holdings, bonds, balances, accounts, assets, liabilities, fx, marketUpdated } = tracker;
+      const positions = structuredClone({ holdings, bonds, balances, accounts, assets, liabilities, fx, marketUpdated });
       tracker.snapshots.push({ date, ...current, positions }); saveTracker(); renderTracker(); setMarketStatus(`Snapshot saved for ${dateLabel(date)}.`);
     }
     function downloadFile(filename, contents, type) { const blob = new Blob([contents], { type }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
@@ -579,6 +624,19 @@ const BLOG_POSTS = [];
         const snapshot = event.target.closest("[data-snapshot]");
         if (snapshot) { selectValuation(snapshot.dataset.snapshot); return; }
         if (event.target.id === "resume-work") { selectedSnapshot = null; renderTracker(); return; }
+        const addAccount = event.target.closest("[data-add-account]");
+        if (addAccount && !selectedSnapshot) {
+          const type = addAccount.dataset.addAccount;
+          if (!Object.hasOwn(accountTypes, type)) return;
+          const row = newAccount(type);
+          tracker.accounts.push(row); saveTracker(); renderTracker();
+          const input = $(`[data-account-id="${row.id}"] input`);
+          input.focus(); input.select(); return;
+        }
+        const removeAccount = event.target.closest("[data-remove-account]");
+        if (removeAccount && !selectedSnapshot) {
+          removeTrackerRow("accounts", removeAccount.closest("[data-account-id]").dataset.accountId); return;
+        }
         const add = event.target.closest("[data-add]"); if (add) { addTrackerRow(add.dataset.add); return; }
         const remove = event.target.closest("[data-remove]"); if (remove) { const row = remove.closest("tr"); removeTrackerRow(remove.dataset.remove, row.dataset.id); return; }
         if (event.target.id === "refresh-market") { refreshMarketData(); return; }
@@ -589,6 +647,17 @@ const BLOG_POSTS = [];
       document.addEventListener("change", event => {
         if (event.target.id === "valuation-date") { selectValuation(event.target.value || todayISO()); return; }
         if (event.target.id === "history-metric") { renderSnapshots(); renderHistory(); return; }
+        if (event.target.matches("[data-account-field]") && !selectedSnapshot) {
+          const entry = event.target.closest("[data-account-id]");
+          const row = tracker.accounts.find(item => item.id === entry.dataset.accountId);
+          if (event.target.dataset.accountField === "amount") row.amount = number(event.target.value);
+          else {
+            row.name = event.target.value.trim() || accountTypes[row.type].name;
+            event.target.value = row.name;
+            $("[data-remove-account]", entry).setAttribute("aria-label", "Remove " + row.name);
+          }
+          saveTracker(); renderMetrics(totals()); return;
+        }
         if (event.target.matches("[data-balance]")) { tracker.balances[event.target.dataset.balance] = number(event.target.value); saveTracker(); renderTracker(); return; }
         if (event.target.matches("[data-fx]")) { tracker.fx[event.target.dataset.fx] = number(event.target.value); saveTracker(); renderTracker(); return; }
         const cell = event.target.closest("tr[data-row]"); if (cell && event.target.dataset.field) updateTrackerRow(cell.dataset.row, cell.dataset.id, event.target.dataset.field, event.target.value);
