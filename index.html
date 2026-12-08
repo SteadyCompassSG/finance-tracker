@@ -203,7 +203,7 @@
             <button class="button quiet add-row" data-add="bonds">Add bond holding</button>
           </section>
           <section class="panel" aria-labelledby="balance-title">
-            <div class="panel-head"><h2 id="balance-title">Cash, Bank accounts, SRS, CPF &amp; Property (SGD)</h2></div>
+            <div class="panel-head"><h2 id="balance-title">Cash, Bank Accounts, SRS, CPF &amp; Property (SGD)</h2></div>
             <div id="named-accounts"></div>
             <div class="balance-grid" id="balance-grid"></div>
           </section>
@@ -302,10 +302,10 @@ const BLOG_POSTS = [];
     }
     function closeArticle() { $("#article-reader").classList.add("hidden"); $("#blog-home").classList.remove("hidden"); }
 
-    const balanceLabels = {srs: "SRS cash balance", oa: "CPF OA", sa: "CPF SA", ma: "CPF MA"};
+    const balanceLabels = {srs: "SRS Cash Balance", oa: "CPF OA", sa: "CPF SA", ma: "CPF MA"};
     const accountTypes = {
-      cash: {title: "Cash", name: "Cash account"},
-      bank: {title: "Bank accounts", name: "Bank account"},
+      cash: {title: "Cash", name: "Cash Account"},
+      bank: {title: "Bank Accounts", name: "Bank Account"},
       property: {title: "Property", name: "Property"}
     };
     function newAccount(type, name = accountTypes[type].name, amount = 0) {
@@ -321,7 +321,7 @@ const BLOG_POSTS = [];
         delete balances[row.type];
       }
     }
-    const metricLabels = {netWorth: "Total net worth", liquid: "Liquid net worth", cpf: "Total CPF", liabilities: "Total liabilities"};
+    const metricLabels = {netWorth: "Total Net Worth", liquid: "Liquid Net Worth", cpf: "Total CPF", liabilities: "Total Liabilities"};
     function assetCategory(row) {
       const text = (row.type + " " + row.label).toLowerCase();
       if (/\b(cpf|medisave)\b/.test(text)) {
@@ -434,11 +434,11 @@ const BLOG_POSTS = [];
       $("#named-accounts").innerHTML = Object.entries(accountTypes).map(([type, info]) => {
         const rows = book.accounts.filter(row => row.type === type).map(row => `
           <div class="account-entry" data-account-id="${escapeHTML(row.id)}">
-            <label>${info.name} name<input data-account-field="name" value="${escapeHTML(row.name)}"></label>
+            <label>${info.name} Name<input data-account-field="name" value="${escapeHTML(row.name)}"></label>
             <label>${type === "property" ? "Value" : "Balance"} (SGD)<input data-account-field="amount" type="number" step="any" value="${number(row.amount)}"></label>
             <button class="button danger tiny" data-remove-account aria-label="Remove ${escapeHTML(row.name)}">×</button>
           </div>`).join("");
-        return `<section class="account-group"><h3>${info.title}</h3>${rows}<button class="button quiet" data-add-account="${type}">Add ${info.name.toLowerCase()}</button></section>`;
+        return `<section class="account-group"><h3>${info.title}</h3>${rows}<button class="button quiet" data-add-account="${type}">Add ${info.name}</button></section>`;
       }).join("");
       $("#balance-grid").innerHTML = Object.entries(balanceLabels).map(([key,label]) =>
         `<label>${label}<input data-balance="${key}" type="number" min="0" step="any" value="${number(book.balances[key])}"></label>`
