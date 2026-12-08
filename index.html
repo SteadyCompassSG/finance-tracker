@@ -213,7 +213,7 @@
         </div>
         <aside class="stack">
           <section class="panel" aria-labelledby="fx-title"><div class="panel-head"><div><h2 id="fx-title">FX to SGD</h2><p>Editable fallbacks for USD, EUR and GBP.</p></div></div><div id="fx-grid" class="fx-grid"></div></section>
-          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net worth history</h2><p>Saved valuations in SGD.</p></div></div><label for="history-metric">Measure</label><select id="history-metric"><option value="netWorth">Total net worth</option><option value="liquid">Liquid net worth</option><option value="cpf">Total CPF</option><option value="liabilities">Total liabilities</option></select><div class="chart-box"><canvas id="history-chart" aria-label="Net worth history line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
+          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net worth history</h2><p>Saved valuations in SGD.</p></div></div><label for="history-metric">Measure</label><select id="history-metric"><option value="netWorth">Total net worth</option><option value="liquid">Liquid net worth</option><option value="cpf">Total CPF</option><option value="liabilities">Total liabilities</option><option value="equities">Equities &amp; ETFs</option><option value="bonds">Bonds, T-Bills &amp; SSB</option><option value="investments">Combined investments</option></select><div class="chart-box"><canvas id="history-chart" aria-label="Net worth history line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
           <section class="panel" aria-labelledby="snapshot-title"><div class="panel-head"><div><h2 id="snapshot-title">Snapshots</h2><p>Select a saved date to view its figures.</p></div><button id="save-snapshot" class="button tiny">Save snapshot</button></div><div id="snapshot-list" class="snapshot-list"></div></section>
         </aside>
       </div>
@@ -353,9 +353,19 @@ const BLOG_POSTS = [];
     function fxRate(currency, book) { return currency === "SGD" ? 1 : number(book.fx[currency]) || 1; }
     function sgdValue(row, book) { return number(row.amount) * fxRate(row.currency, book); }
     function holdingValue(row, book) { return number(row.quantity) * number(row.price) * fxRate(row.currency, book); }
+    function investmentTotals(book) {
+      const sumHoldings = rows => rows.reduce((sum, row) => sum + holdingValue(row, book), 0);
+      const equities = sumHoldings(book.holdings);
+      const bonds = sumHoldings(book.bonds);
+      return { equities, bonds, investments: equities + bonds };
+    }
+    function historyValue(snapshot, metric) {
+      if (Object.hasOwn(metricLabels, metric)) return snapshot[metric] ?? null;
+      return snapshot.positions ? investmentTotals(snapshot.positions)[metric] : null;
+    }
     function totals(book = tracker) {
       const balances = book.balances;
-      const investments = [...book.holdings, ...book.bonds].reduce((sum, row) => sum + holdingValue(row, book), 0);
+      const { investments } = investmentTotals(book);
       const accounts = Object.keys(balanceLabels).reduce((sum, key) => sum + number(balances[key]), 0);
       const liabilities = book.liabilities.reduce((sum, row) => sum + sgdValue(row, book), 0);
       let cpf = number(balances.oa) + number(balances.sa) + number(balances.ma);
@@ -402,7 +412,11 @@ const BLOG_POSTS = [];
     }
     function renderSnapshots() {
       const snapshots = [...tracker.snapshots].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      $("#snapshot-list").innerHTML = snapshots.length ? snapshots.map(row => `<button class="snapshot" data-snapshot="${escapeHTML(row.date)}"><div><strong>${dateLabel(row.date)}</strong><br><small>${row.positions ? "Saved breakdown" : "Total only"}</small></div><strong>${row[$("#history-metric").value] == null ? "—" : money(row[$("#history-metric").value])}</strong></button>`).join("") : `<div class="muted small">No snapshots yet. Save one after updating your figures.</div>`;
+      const metric = $("#history-metric").value;
+      $("#snapshot-list").innerHTML = snapshots.length ? snapshots.map(row => {
+        const value = historyValue(row, metric);
+        return `<button class="snapshot" data-snapshot="${escapeHTML(row.date)}"><div><strong>${dateLabel(row.date)}</strong><br><small>${row.positions ? "Saved breakdown" : "Total only"}</small></div><strong>${value == null ? "—" : money(value)}</strong></button>`;
+      }).join("") : `<div class="muted small">No snapshots yet. Save one after updating your figures.</div>`;
     }
     function addTrackerRow(section) {
       if (section === "bonds") {
@@ -479,9 +493,10 @@ const BLOG_POSTS = [];
     function renderHistory() {
       const data = [...tracker.snapshots].sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const metric = $("#history-metric").value;
-      $("#history-chart").setAttribute("aria-label", metricLabels[metric] + " history in SGD");
+      const label = $("#history-metric").selectedOptions[0].textContent;
+      $("#history-chart").setAttribute("aria-label", label + " history in SGD");
       const empty = $("#chart-empty");
-      const values = data.map(row => row[metric] ?? null);
+      const values = data.map(row => historyValue(row, metric));
       const hasValues = values.some(value => value != null);
       empty.textContent = data.length ? "No saved breakdowns for this measure yet." : "Save your first snapshot to begin a history.";
       $("#history-chart").classList.toggle("hidden", !hasValues);
@@ -494,7 +509,7 @@ const BLOG_POSTS = [];
           type: "line",
           data: {
             labels: data.map(row => dateLabel(row.date)),
-            datasets: [{ label: metricLabels[metric], data: values, borderColor: "#0f766e", backgroundColor: "rgba(15,118,110,.14)", fill: true, tension: .28, pointRadius: 3 }]
+            datasets: [{ label, data: values, borderColor: "#0f766e", backgroundColor: "rgba(15,118,110,.14)", fill: true, tension: .28, pointRadius: 3 }]
           },
           options: {
             responsive: true,
