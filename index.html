@@ -1,11 +1,5 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A Singapore personal-finance blog and private, browser-local net worth tracker.">
-  <title>Steady Compass — Singapore Finance</title>
-  <style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog and private, browser-local net worth tracker."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -133,41 +127,18 @@
     .snapshot { display: flex; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid #e5ebf2; border-radius: 9px; }
     .snapshot small { color: var(--muted); }
 
-    .studio-grid { display: grid; grid-template-columns: minmax(280px, .72fr) minmax(0, 1.35fr); gap: 20px; align-items: start; }
-    .post-list { display: grid; gap: 9px; }
-    .post-item { text-align: left; width: 100%; background: #fff; border: 1px solid #dce4ef; padding: 12px; border-radius: 10px; color: var(--ink); }
-    .post-item:hover, .post-item.active { border-color: #6b96ee; background: #f4f7ff; }
-    .post-item strong { display: block; line-height: 1.3; }
-    .post-item span { display: block; margin-top: 3px; color: var(--muted); font-size: .78rem; }
-    .editor-head { display: flex; gap: 13px; justify-content: space-between; align-items: start; margin-bottom: 18px; }
-    .editor-head h2 { margin-bottom: 4px; }
-    .form-grid { display: grid; grid-template-columns: 1.5fr .8fr .8fr; gap: 12px; }
-    .form-grid .full { grid-column: 1 / -1; }
-    .editor-toolbar { display: flex; flex-wrap: wrap; gap: 7px; border: 1px solid #c9d4e1; border-bottom: 0; padding: 8px; border-radius: 8px 8px 0 0; background: #f5f7fb; }
-    .editor-toolbar button { min-width: 32px; min-height: 30px; padding: 4px 7px; border: 1px solid #ccd6e3; background: white; border-radius: 6px; color: var(--ink); font-weight: 800; }
-    .rich-editor { min-height: 280px; border: 1px solid #c9d4e1; border-radius: 0 0 8px 8px; background: white; padding: 14px; overflow-y: auto; }
-    .rich-editor:empty::before { content: attr(data-placeholder); color: #8290a4; }
-    .publish-steps { margin: 0; padding-left: 21px; color: var(--muted); }
-    .publish-steps li + li { margin-top: 8px; }
-    .publish-steps strong { color: var(--ink); }
-    .studio-preview { margin-top: 18px; padding: 18px; background: #fbfcfe; border: 1px dashed #b8c8da; border-radius: 10px; }
-    .studio-preview h3 { margin-bottom: 10px; }
     .hidden { display: none !important; }
 
     .footer-note { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; }
-    @media (max-width: 900px) { .metric-grid { grid-template-columns: repeat(2, 1fr); } .tracker-layout, .studio-grid { grid-template-columns: 1fr; } }
-    @media (max-width: 660px) { .nav-wrap { min-height: auto; padding: 12px 16px; gap: 9px; align-items: start; flex-direction: column; } main { padding: 24px 16px 48px; } .hero { padding-top: 20px; } .blog-grid { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } .form-grid .full { grid-column: auto; } .metric-grid { grid-template-columns: 1fr 1fr; } .site-nav { width: 100%; } .site-nav button { padding: 7px 9px; } }
-  </style>
-</head>
-<body>
-  <template id="site-layout">
+    @media (max-width: 900px) { .metric-grid { grid-template-columns: repeat(2, 1fr); } .tracker-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 660px) { .nav-wrap { min-height: auto; padding: 12px 16px; gap: 9px; align-items: start; flex-direction: column; } main { padding: 24px 16px 48px; } .hero { padding-top: 20px; } .blog-grid { grid-template-columns: 1fr; } .metric-grid { grid-template-columns: 1fr 1fr; } .site-nav { width: 100%; } .site-nav button { padding: 7px 9px; } }
+  </style></head><body><template id="site-layout">
   <header class="site-header">
     <div class="nav-wrap">
       <a class="brand" href="#blog" data-nav="blog" aria-label="Steady Compass home"><span class="brand-mark">S</span>Steady Compass</a>
       <nav class="site-nav" aria-label="Main navigation">
         <button class="active" data-nav="blog">Finance Blog</button>
         <button data-nav="tracker">Net Worth Tracker <span class="nav-private">Private</span></button>
-        <button data-nav="studio">Blog Studio</button>
       </nav>
     </div>
   </header>
@@ -232,67 +203,28 @@
       </div>
     </section>
 
-    <section id="studio-view" class="view" aria-labelledby="studio-title">
-      <header class="hero">
-        <p class="eyebrow">Publishing workspace</p>
-        <h1 id="studio-title">Write visually. Publish as a static file.</h1>
-        <p class="lede">Edit posts in your browser, preview them immediately, then export a ready-to-upload <code>index.html</code> for GitHub Pages.</p>
-      </header>
-      <div class="notice warning"><span aria-hidden="true">✦</span><div><strong>How publishing works</strong> Save the posts you want to share. The HTML download includes every saved post. Upload it to GitHub to publish. Use the separate JSON backup for your private tracker data.</div></div>
-      <div class="studio-grid">
-        <aside class="panel">
-          <div class="panel-head"><div><h2>Posts</h2><p>Your browser-local working list.</p></div><button id="new-post" class="button tiny">New post</button></div>
-          <div id="studio-post-list" class="post-list"></div>
-          <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-          <h3>Publish a post</h3>
-          <ol class="publish-steps">
-            <li>Save your changes and use <strong>Preview</strong>.</li>
-            <li>Choose <strong>Download publish-ready index.html</strong>.</li>
-            <li>Replace <code>index.html</code> in your GitHub repository and commit.</li>
-          </ol>
-        </aside>
-        <section class="panel">
-          <div class="editor-head"><div><h2 id="editor-label">Create a post</h2><p id="editor-note" class="muted small">Saved changes are private until exported.</p></div><button id="delete-post" class="button danger tiny hidden">Delete</button></div>
-          <form id="post-form">
-            <div class="form-grid">
-              <div class="field"><label for="post-title">Title</label><input id="post-title" required placeholder="A clear, useful headline"></div>
-              <div class="field"><label for="post-category">Category</label><input id="post-category" required value="Personal finance"></div>
-              <div class="field"><label for="post-date">Publish date</label><input id="post-date" required type="date"></div>
-              <div class="field full"><label for="post-summary">Short summary</label><textarea id="post-summary" required maxlength="260" placeholder="One or two sentences readers will see on the blog home."></textarea></div>
-              <div class="field full"><span class="field-label">Article body</span><div class="editor-toolbar" aria-label="Article formatting tools"><button type="button" data-command="bold" title="Bold"><b>B</b></button><button type="button" data-command="italic" title="Italic"><i>I</i></button><button type="button" data-command="formatBlock" data-value="h2" title="Heading">H2</button><button type="button" data-command="formatBlock" data-value="h3" title="Subheading">H3</button><button type="button" data-command="insertUnorderedList" title="Bullet list">• List</button><button type="button" data-command="insertOrderedList" title="Numbered list">1. List</button><button type="button" data-command="createLink" title="Link">Link</button></div><div id="post-content" class="rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Start writing your article here…"></div></div>
-            </div>
-            <div class="button-row" style="margin-top:18px"><button type="submit" class="button">Save post locally</button><button id="preview-post" type="button" class="button secondary">Preview</button><button id="export-site" type="button" class="button quiet">Download publish-ready index.html</button></div>
-          </form>
-          <div id="studio-preview" class="studio-preview hidden" aria-live="polite"></div>
-        </section>
-      </div>
-    </section>
     <p class="footer-note">Steady Compass is an educational personal-finance tool, not financial advice. Market data is best-effort; review any important valuation manually.</p>
   </main>
-  </template>
-
-  <!-- The exported file replaces this one constant with your published posts. Do not remove this script tag. -->
-  <script id="blog-seed">
+  </template><script id="blog-seed">
 const BLOG_POSTS = [
   {
-    id: "cpf-and-liquid-wealth",
-    title: "Track CPF alongside liquid wealth — without mixing their jobs",
-    category: "Singapore planning",
-    date: "2026-11-18",
-    summary: "CPF can be a large part of your net worth, but it has a different job from cash and a brokerage portfolio. A clearer dashboard reflects both truths.",
-    content: "<p>Net worth is a useful map only when it does not hide the terrain. In Singapore, CPF is meaningful wealth, but it is not the same as the cash available for a six-month runway or an investment portfolio you can rebalance next week.</p><h2>Use one total and several lenses</h2><p>Keep a total net-worth figure if it motivates you. Then separate your dashboard into liquid assets, long-term investments, CPF, property and liabilities. The goal is not to make CPF look smaller; it is to avoid asking it to do the job of emergency savings.</p><blockquote>Liquidity is a property of money, not a judgement about whether the money is valuable.</blockquote><h2>A practical review</h2><ul><li>Check that your emergency fund is genuinely accessible.</li><li>Track CPF balances as a dedicated asset line.</li><li>Use a separate retirement projection for funds with different withdrawal rules.</li></ul><p>That structure gives each dollar a role, and makes your decisions calmer when markets move.</p>"
+    "id": "cpf-and-liquid-wealth",
+    "title": "Track CPF alongside liquid wealth — without mixing their jobs",
+    "category": "Singapore planning",
+    "date": "2026-11-18",
+    "summary": "CPF can be a large part of your net worth, but it has a different job from cash and a brokerage portfolio. A clearer dashboard reflects both truths.",
+    "content": "\u003cp\u003eNet worth is a useful map only when it does not hide the terrain. In Singapore, CPF is meaningful wealth, but it is not the same as the cash available for a six-month runway or an investment portfolio you can rebalance next week.\u003c/p\u003e\u003ch2\u003eUse one total and several lenses\u003c/h2\u003e\u003cp\u003eKeep a total net-worth figure if it motivates you. Then separate your dashboard into liquid assets, long-term investments, CPF, property and liabilities. The goal is not to make CPF look smaller; it is to avoid asking it to do the job of emergency savings.\u003c/p\u003e\u003cblockquote\u003eLiquidity is a property of money, not a judgement about whether the money is valuable.\u003c/blockquote\u003e\u003ch2\u003eA practical review\u003c/h2\u003e\u003cul\u003e\u003cli\u003eCheck that your emergency fund is genuinely accessible.\u003c/li\u003e\u003cli\u003eTrack CPF balances as a dedicated asset line.\u003c/li\u003e\u003cli\u003eUse a separate retirement projection for funds with different withdrawal rules.\u003c/li\u003e\u003c/ul\u003e\u003cp\u003eThat structure gives each dollar a role, and makes your decisions calmer when markets move.\u003c/p\u003e"
   },
   {
-    id: "tbill-ssb-ladder",
-    title: "Building a T-Bill and SSB ladder that stays useful",
-    category: "Fixed income",
-    date: "2026-10-29",
-    summary: "A ladder is not about chasing every auction. It is about matching safe money to the dates when you might need it.",
-    content: "<p>A T-Bill or Singapore Savings Bond ladder can turn idle cash into a more intentional reserve. The starting question is not which issue has the highest headline yield. It is when the money needs to be available.</p><h2>Start with a calendar</h2><p>List known expenses, an emergency reserve and the part of your portfolio you want to keep stable. Then spread maturities so that some capital returns at useful intervals.</p><h2>Keep the roles distinct</h2><ol><li><strong>Cash:</strong> immediate bills and surprises.</li><li><strong>Short T-Bills:</strong> money with a known near-term horizon.</li><li><strong>SSBs:</strong> a flexible long-duration reserve when their features suit you.</li></ol><p>Track the purchase amount and maturity date in your personal dashboard. It keeps the ladder visible when you decide what to roll, spend or leave in cash.</p>"
+    "id": "tbill-ssb-ladder",
+    "title": "Building a T-Bill and SSB ladder that stays useful",
+    "category": "Fixed income",
+    "date": "2026-10-29",
+    "summary": "A ladder is not about chasing every auction. It is about matching safe money to the dates when you might need it.",
+    "content": "\u003cp\u003eA T-Bill or Singapore Savings Bond ladder can turn idle cash into a more intentional reserve. The starting question is not which issue has the highest headline yield. It is when the money needs to be available.\u003c/p\u003e\u003ch2\u003eStart with a calendar\u003c/h2\u003e\u003cp\u003eList known expenses, an emergency reserve and the part of your portfolio you want to keep stable. Then spread maturities so that some capital returns at useful intervals.\u003c/p\u003e\u003ch2\u003eKeep the roles distinct\u003c/h2\u003e\u003col\u003e\u003cli\u003e\u003cstrong\u003eCash:\u003c/strong\u003e immediate bills and surprises.\u003c/li\u003e\u003cli\u003e\u003cstrong\u003eShort T-Bills:\u003c/strong\u003e money with a known near-term horizon.\u003c/li\u003e\u003cli\u003e\u003cstrong\u003eSSBs:\u003c/strong\u003e a flexible long-duration reserve when their features suit you.\u003c/li\u003e\u003c/ol\u003e\u003cp\u003eTrack the purchase amount and maturity date in your personal dashboard. It keeps the ladder visible when you decide what to roll, spend or leave in cash.\u003c/p\u003e"
   }
 ];
-  </script>
-  <script id="site-app">
+</script><script id="site-app">
     /*
       Single-file configuration. Change DATA_PROXY_URL if you operate a CORS proxy
       or Cloudflare Worker for Yahoo chart data. It can either end in / (default)
@@ -311,7 +243,7 @@ const BLOG_POSTS = [
     const decimals = value => new Intl.NumberFormat("en-SG", { maximumFractionDigits: 2 }).format(number(value));
     const dateLabel = value => value ? new Intl.DateTimeFormat("en-SG", { dateStyle: "medium" }).format(new Date(`${value}T12:00:00`)) : "Undated";
     const escapeHTML = value => String(value || "").replace(/[&<>'\"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
-    const scriptSafeJSON = value => JSON.stringify(value, null, 2).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+
 
     function sanitizeHTML(html) {
       const template = document.createElement("template");
@@ -341,14 +273,8 @@ const BLOG_POSTS = [
       catch { return fallback; }
     }
 
-    function getPosts() {
-      const saved = safeRead(BLOG_DRAFT_KEY, null);
-      return Array.isArray(saved) ? saved : BLOG_POSTS;
-    }
-    function setPosts(posts) { localStorage.setItem(BLOG_DRAFT_KEY, JSON.stringify(posts)); }
-    let selectedPostId = null;
-
-    function sortedPosts() { return [...getPosts()].sort((a, b) => String(b.date).localeCompare(String(a.date))); }
+    let blogPosts = BLOG_POSTS;
+    function sortedPosts() { return [...blogPosts].sort((a, b) => String(b.date).localeCompare(String(a.date))); }
     function renderBlog() {
       const posts = sortedPosts();
       $("#blog-posts").innerHTML = posts.length ? posts.map(post => `
@@ -357,10 +283,10 @@ const BLOG_POSTS = [
           <h2>${escapeHTML(post.title || "Untitled post")}</h2>
           <p>${escapeHTML(post.summary || "")}</p>
           <footer><span>${dateLabel(post.date)} · ${Math.max(1, Math.ceil((post.content || "").replace(/<[^>]+>/g, " ").split(/\s+/).length / 210))} min read</span><button class="text-button" data-read-post="${escapeHTML(post.id)}">Read article</button></footer>
-        </article>`).join("") : `<div class="notice info">No published posts yet. Create one in Blog Studio.</div>`;
+        </article>`).join("") : `<div class="notice info">No published posts yet.</div>`;
     }
     function showArticle(postId) {
-      const post = getPosts().find(item => item.id === postId);
+      const post = blogPosts.find(item => item.id === postId);
       if (!post) return;
       $("#blog-home").classList.add("hidden");
       const reader = $("#article-reader");
@@ -507,65 +433,32 @@ const BLOG_POSTS = [
       tracker.snapshots.push({ date, netWorth: current.netWorth }); saveTracker(); renderTracker(); setMarketStatus(`Snapshot saved for ${dateLabel(date)}.`);
     }
     function downloadFile(filename, contents, type) { const blob = new Blob([contents], { type }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
-    function exportBackup() { downloadFile(`steady-compass-backup-${todayISO()}.json`, JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), tracker, blogPosts: getPosts() }, null, 2), "application/json"); }
+    function exportBackup() {
+      const backup = { version: 1, exportedAt: new Date().toISOString(), tracker };
+      // Preserve older browser-local drafts when an existing user moves a backup to another device.
+      const savedPosts = safeRead(BLOG_DRAFT_KEY, null);
+      if (Array.isArray(savedPosts)) backup.blogPosts = savedPosts;
+      downloadFile(`steady-compass-backup-${todayISO()}.json`, JSON.stringify(backup, null, 2), "application/json");
+    }
     async function importBackup(file) {
       try {
         const data = JSON.parse(await file.text());
         if (!data || typeof data !== "object" || !data.tracker) throw new Error("That is not a Steady Compass backup.");
-        if (!confirm("Replace the tracker and blog drafts currently saved in this browser?")) return;
+        if (!confirm("Restore this backup and replace its corresponding data in this browser?")) return;
         localStorage.setItem(TRACKER_KEY, JSON.stringify(data.tracker));
-        if (Array.isArray(data.blogPosts)) setPosts(data.blogPosts);
-        tracker = loadTracker(); selectedPostId = null; renderTracker(); renderBlog(); renderStudio(); setMarketStatus("Backup imported successfully.");
+        if (Array.isArray(data.blogPosts)) localStorage.setItem(BLOG_DRAFT_KEY, JSON.stringify(data.blogPosts));
+        tracker = loadTracker();
+        renderTracker();
+        document.dispatchEvent(new Event("backup-restored"));
+        setMarketStatus("Backup imported successfully.");
       } catch (error) { setMarketStatus(error.message || "Could not import that file.", true); }
     }
 
-    function blankPost() { return { id: "", title: "", category: "Personal finance", date: todayISO(), summary: "", content: "" }; }
-    function editorPost() { return selectedPostId ? getPosts().find(post => post.id === selectedPostId) || blankPost() : blankPost(); }
-    function fillEditor(post) { $("#post-title").value = post.title || ""; $("#post-category").value = post.category || "Personal finance"; $("#post-date").value = post.date || todayISO(); $("#post-summary").value = post.summary || ""; $("#post-content").innerHTML = sanitizeHTML(post.content); $("#editor-label").textContent = selectedPostId ? "Edit post" : "Create a post"; $("#delete-post").classList.toggle("hidden", !selectedPostId); $("#studio-preview").classList.add("hidden"); }
-    function renderStudio() {
-      const posts = sortedPosts();
-      $("#studio-post-list").innerHTML = posts.length ? posts.map(post => `<button class="post-item ${post.id === selectedPostId ? "active" : ""}" data-edit-post="${escapeHTML(post.id)}"><strong>${escapeHTML(post.title || "Untitled post")}</strong><span>${escapeHTML(post.category || "Finance")} · ${dateLabel(post.date)}</span></button>`).join("") : `<div class="muted small">No posts yet. Start your first draft.</div>`;
-      fillEditor(editorPost());
-    }
-    function draftFromForm() { return { id: selectedPostId || id(), title: $("#post-title").value.trim(), category: $("#post-category").value.trim() || "Personal finance", date: $("#post-date").value || todayISO(), summary: $("#post-summary").value.trim(), content: sanitizeHTML($("#post-content").innerHTML) }; }
-    function savePost() {
-      const post = draftFromForm();
-      if (!post.title || !post.summary || !post.content.replace(/<[^>]+>/g, "").trim()) { alert("Please add a title, summary and article body before saving."); return false; }
-      const posts = getPosts(); const index = posts.findIndex(item => item.id === selectedPostId);
-      if (index >= 0) posts[index] = post; else posts.push(post);
-      selectedPostId = post.id; setPosts(posts); renderBlog(); renderStudio(); return true;
-    }
-    function previewPost() {
-      const post = draftFromForm(), preview = $("#studio-preview");
-      preview.classList.remove("hidden"); preview.innerHTML = `<h3>${escapeHTML(post.title || "Untitled post")}</h3><p class="article-meta">${escapeHTML(post.category)} · ${dateLabel(post.date)}</p><p><strong>${escapeHTML(post.summary)}</strong></p><div class="article-content">${sanitizeHTML(post.content)}</div>`;
-      preview.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-    function deletePost() {
-      if (!selectedPostId || !confirm("Delete this locally saved post?")) return;
-      setPosts(getPosts().filter(post => post.id !== selectedPostId)); selectedPostId = null; renderBlog(); renderStudio();
-    }
-    function exportStaticSite() {
-      // Only the untouched layout and saved article fields belong in the public file.
-      const page = document.implementation.createHTMLDocument(document.title);
-      page.documentElement.lang = "en";
-      page.head.replaceChildren(...['meta[charset]', 'meta[name="viewport"]', 'meta[name="description"]', 'title', '#site-style']
-        .map(selector => page.importNode($(selector), true)));
-      const posts = getPosts().map(({ id, title, category, date, summary, content }) => ({
-        id, title, category, date, summary, content: sanitizeHTML(content)
-      }));
-      const seed = page.createElement("script");
-      seed.id = "blog-seed";
-      seed.textContent = `\nconst BLOG_POSTS = ${scriptSafeJSON(posts)};\n`;
-      page.body.append(page.importNode($("#site-layout"), true), seed, page.importNode($("#site-app"), true));
-      downloadFile("index.html", `<!doctype html>\n${page.documentElement.outerHTML}`, "text/html;charset=utf-8");
-      $("#editor-note").textContent = "Publish-ready file downloaded. Replace index.html in GitHub, then commit your change.";
-    }
-
     function switchView(view) {
+      if (!document.getElementById(view + "-view")?.classList.contains("view")) view = "blog";
       $$(".view").forEach(section => section.classList.toggle("active", section.id === `${view}-view`));
       $$("[data-nav]").forEach(button => button.classList.toggle("active", button.dataset.nav === view));
       if (view === "tracker") renderTracker();
-      if (view === "studio") renderStudio();
       if (view === "blog") { closeArticle(); renderBlog(); }
       history.replaceState(null, "", `#${view}`);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -577,16 +470,10 @@ const BLOG_POSTS = [
         if (event.target.id === "back-to-blog") { closeArticle(); return; }
         const add = event.target.closest("[data-add]"); if (add) { addTrackerRow(add.dataset.add); return; }
         const remove = event.target.closest("[data-remove]"); if (remove) { const row = remove.closest("tr"); removeTrackerRow(remove.dataset.remove, row.dataset.id); return; }
-        const edit = event.target.closest("[data-edit-post]"); if (edit) { selectedPostId = edit.dataset.editPost; renderStudio(); return; }
-        if (event.target.id === "new-post") { selectedPostId = null; renderStudio(); return; }
-        if (event.target.id === "delete-post") { deletePost(); return; }
-        const command = event.target.closest("[data-command]"); if (command) { const content = $("#post-content"); content.focus(); const action = command.dataset.command; if (action === "createLink") { const url = prompt("Paste an https:// link"); if (url) document.execCommand("createLink", false, url); } else document.execCommand(action, false, command.dataset.value || null); return; }
         if (event.target.id === "refresh-market") { refreshMarketData(); return; }
         if (event.target.id === "export-backup") { exportBackup(); return; }
         if (event.target.id === "import-backup") { $("#backup-file").click(); return; }
         if (event.target.id === "save-snapshot") { saveSnapshot(); return; }
-        if (event.target.id === "preview-post") { previewPost(); return; }
-        if (event.target.id === "export-site") { exportStaticSite(); return; }
       });
       document.addEventListener("change", event => {
         if (event.target.id === "valuation-date") { tracker.valuationDate = event.target.value || todayISO(); saveTracker(); renderTracker(); refreshMarketData(); return; }
@@ -594,15 +481,14 @@ const BLOG_POSTS = [
         const cell = event.target.closest("tr[data-row]"); if (cell && event.target.dataset.field) updateTrackerRow(cell.dataset.row, cell.dataset.id, event.target.dataset.field, event.target.value);
       });
       $("#backup-file").addEventListener("change", event => { if (event.target.files?.[0]) importBackup(event.target.files[0]); event.target.value = ""; });
-      $("#post-form").addEventListener("submit", event => { event.preventDefault(); if (savePost()) $("#editor-note").textContent = "Saved privately in this browser. Download index.html when ready to publish."; });
     }
     function init() {
       const layout = $("#site-layout");
       layout.before(layout.content.cloneNode(true));
       renderBlog(); renderTracker(); bindEvents();
-      const view = location.hash.slice(1); if (["blog", "tracker", "studio"].includes(view)) switchView(view);
+      const openLinkedView = () => switchView(location.hash.slice(1) || "blog");
+      document.addEventListener("DOMContentLoaded", openLinkedView, { once: true });
+      window.addEventListener("hashchange", openLinkedView);
     }
     init();
-  </script>
-</body>
-</html>
+  </script></body></html>
