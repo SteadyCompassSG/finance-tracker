@@ -114,6 +114,13 @@
     td:first-child input { min-width: 130px; }
     .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 750; }
     .add-row { margin-top: 13px; }
+    #tracker-view .tracker-layout > * { min-width:0; }
+    .balance-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:14px; }
+    .balance-grid label { display:grid; gap:5px; }
+    #resume-work { margin: 6px 0; }
+    .snapshot { width:100%; color:var(--ink); background:var(--surface); align-items:center; text-align:left; }
+    .metric small { color:var(--muted); }
+    .chart-box { height:265px; }
     .fx-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
     .fx-box { background: #f7f9fc; border: 1px solid #e1e8f0; border-radius: 10px; padding: 10px; }
     .fx-box label { display: flex; justify-content: space-between; align-items: baseline; }
@@ -173,18 +180,28 @@
           <input id="backup-file" class="hidden" type="file" accept="application/json,.json">
         </div>
       </div>
+      <button id="resume-work" class="button secondary hidden">Return to working figures</button>
       <div id="market-status" class="status" role="status"></div>
       <div id="metric-grid" class="metric-grid"></div>
 
       <div class="tracker-layout">
-        <div class="stack">
+        <div class="stack" id="position-panels">
           <section class="panel" aria-labelledby="holdings-title">
             <div class="panel-head"><div><h2 id="holdings-title">Equities &amp; ETFs</h2><p>Prices are in the selected trading currency. Refresh finds the closest available prior closing price.</p></div></div>
             <div class="table-wrap"><table><thead><tr><th>Ticker</th><th>Description</th><th>Units</th><th>Price</th><th>Currency</th><th class="number">Value (SGD)</th><th></th></tr></thead><tbody id="holdings-body"></tbody></table></div>
             <button class="button quiet add-row" data-add="holdings">Add holding</button>
           </section>
-          <section class="panel" aria-labelledby="asset-title">
-            <div class="panel-head"><div><h2 id="asset-title">Cash, CPF &amp; other assets</h2><p>Use this for deposits, T-Bills, SSBs, CPF, property or any value you track manually.</p></div></div>
+          <section class="panel" aria-labelledby="bond-title">
+            <div class="panel-head"><h2 id="bond-title">Bonds, T-Bills &amp; SSB</h2></div>
+            <div class="table-wrap"><table><thead><tr><th>Holding</th><th>Units</th><th>Unit price</th><th>Currency</th><th class="number">Value (SGD)</th><th></th></tr></thead><tbody id="bonds-body"></tbody></table></div>
+            <button class="button quiet add-row" data-add="bonds">Add bond holding</button>
+          </section>
+          <section class="panel" aria-labelledby="balance-title">
+            <div class="panel-head"><h2 id="balance-title">Cash, SRS, CPF &amp; Property (SGD)</h2></div>
+            <div class="balance-grid" id="balance-grid"></div>
+          </section>
+          <section id="legacy-assets" class="panel" aria-labelledby="asset-title">
+            <div class="panel-head"><div><h2 id="asset-title">Other assets from earlier entries</h2><p>These itemised balances are included in the totals. If a CPF amount combines several accounts, split it into OA, SA and MA above and remove the original entry.</p></div></div>
             <div class="table-wrap"><table><thead><tr><th>Item</th><th>Type</th><th>Amount</th><th>Currency</th><th class="number">Value (SGD)</th><th></th></tr></thead><tbody id="assets-body"></tbody></table></div>
             <button class="button quiet add-row" data-add="assets">Add asset</button>
           </section>
@@ -196,8 +213,8 @@
         </div>
         <aside class="stack">
           <section class="panel" aria-labelledby="fx-title"><div class="panel-head"><div><h2 id="fx-title">FX to SGD</h2><p>Editable fallbacks for USD, EUR and GBP.</p></div></div><div id="fx-grid" class="fx-grid"></div></section>
-          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net worth history</h2><p>Saved snapshots only.</p></div></div><div class="chart-box"><canvas id="history-chart" aria-label="Net worth history line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
-          <section class="panel" aria-labelledby="snapshot-title"><div class="panel-head"><div><h2 id="snapshot-title">Snapshots</h2><p>Record a date-specific total.</p></div><button id="save-snapshot" class="button tiny">Save snapshot</button></div><div id="snapshot-list" class="snapshot-list"></div></section>
+          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net worth history</h2><p>Saved valuations in SGD.</p></div></div><label for="history-metric">Measure</label><select id="history-metric"><option value="netWorth">Total net worth</option><option value="liquid">Liquid net worth</option><option value="cpf">Total CPF</option><option value="liabilities">Total liabilities</option></select><div class="chart-box"><canvas id="history-chart" aria-label="Net worth history line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
+          <section class="panel" aria-labelledby="snapshot-title"><div class="panel-head"><div><h2 id="snapshot-title">Snapshots</h2><p>Select a saved date to view its figures.</p></div><button id="save-snapshot" class="button tiny">Save snapshot</button></div><div id="snapshot-list" class="snapshot-list"></div></section>
         </aside>
       </div>
     </section>
@@ -278,12 +295,28 @@ const BLOG_POSTS = [];
     }
     function closeArticle() { $("#article-reader").classList.add("hidden"); $("#blog-home").classList.remove("hidden"); }
 
+    const balanceLabels = {cash: "Cash & bank accounts", srs: "SRS cash balance", oa: "CPF OA", sa: "CPF SA", ma: "CPF MA", property: "Property value"};
+    const metricLabels = {netWorth: "Total net worth", liquid: "Liquid net worth", cpf: "Total CPF", liabilities: "Total liabilities"};
+    function assetCategory(row) {
+      const text = (row.type + " " + row.label).toLowerCase();
+      if (/\b(cpf|medisave)\b/.test(text)) {
+        if (/\b(oa|ordinary)\b/.test(text)) return "oa";
+        if (/\b(sa|special)\b/.test(text)) return "sa";
+        if (/\b(ma|medisave)\b/.test(text)) return "ma";
+        return "otherCpf";
+      }
+      if (/\b(property|real estate)\b/.test(text)) return "property";
+      if (/\b(bonds?|t[ -]?bills?|ssbs?)\b/.test(text)) return "bond";
+      if (/\bsrs\b/.test(text)) return "srs";
+      if (/\b(cash|bank|savings|deposit)\b/.test(text)) return "cash";
+      return "other";
+    }
     const defaultTracker = () => ({
       valuationDate: todayISO(),
       fx: { SGD: 1, USD: 1.34, EUR: 1.46, GBP: 1.70 },
       holdings: [{ id: id(), ticker: "VWRA.L", description: "Vanguard FTSE All-World ETF", quantity: 0, price: 0, currency: "USD", priceDate: "" }],
-      assets: [{ id: id(), label: "Emergency fund", type: "Cash", amount: 0, currency: "SGD" }, { id: id(), label: "CPF", type: "CPF", amount: 0, currency: "SGD" }],
-      liabilities: [{ id: id(), label: "", amount: 0, currency: "SGD" }],
+      assets: [], bonds: [], balances: {},
+      liabilities: ["Mortgage", "Loans", "Credit cards"].map(label => ({ id: id(), label, amount: 0, currency: "SGD" })),
       snapshots: [],
       marketUpdated: ""
     });
@@ -291,42 +324,91 @@ const BLOG_POSTS = [];
       const saved = safeRead(TRACKER_KEY, null);
       const fresh = defaultTracker();
       if (!saved || typeof saved !== "object") return fresh;
-      return { ...fresh, ...saved, fx: { ...fresh.fx, ...(saved.fx || {}) }, holdings: Array.isArray(saved.holdings) ? saved.holdings : fresh.holdings, assets: Array.isArray(saved.assets) ? saved.assets : fresh.assets, liabilities: Array.isArray(saved.liabilities) ? saved.liabilities : fresh.liabilities, snapshots: Array.isArray(saved.snapshots) ? saved.snapshots : [] };
+      const result = { ...fresh, ...saved, fx: { ...fresh.fx, ...(saved.fx || {}) }, holdings: Array.isArray(saved.holdings) ? saved.holdings : fresh.holdings, assets: Array.isArray(saved.assets) ? saved.assets : fresh.assets, liabilities: Array.isArray(saved.liabilities) ? saved.liabilities : fresh.liabilities, snapshots: Array.isArray(saved.snapshots) ? saved.snapshots : [] };
+      if (!Array.isArray(result.bonds)) result.bonds = [];
+      if (!result.balances || typeof result.balances !== "object") result.balances = {};
+      if (!saved.balances) {
+        result.assets = result.assets.filter(row => {
+          const category = assetCategory(row);
+          if (category === "bond") {
+            result.bonds.push({id: row.id, label: row.label || row.type, quantity: number(row.amount), price: 1, currency: row.currency});
+            return false;
+          }
+          const label = String(row.label || "").trim().toLowerCase();
+          const generic = ["", "cash", "cash & bank accounts", "srs", "srs cash", "cpf oa", "cpf sa", "cpf ma", "property", "property value", "emergency fund"].includes(label);
+          if (generic && row.currency === "SGD" && Object.hasOwn(balanceLabels, category)) {
+            result.balances[category] = number(result.balances[category]) + number(row.amount);
+            return false;
+          }
+          return number(row.amount) !== 0 || !(row.label === "CPF" && row.type === "CPF");
+        });
+      }
+      return result;
     }
     let tracker = loadTracker();
+    let selectedSnapshot = null;
+    let refreshGeneration = 0;
     let historyChart = null;
     function saveTracker() { localStorage.setItem(TRACKER_KEY, JSON.stringify(tracker)); }
-    function fxRate(currency) { return currency === "SGD" ? 1 : number(tracker.fx[currency]) || 1; }
-    function sgdValue(row) { return number(row.amount) * fxRate(row.currency); }
-    function holdingValue(row) { return number(row.quantity) * number(row.price) * fxRate(row.currency); }
-    function totals() {
-      const market = tracker.holdings.reduce((sum, row) => sum + holdingValue(row), 0);
-      const assets = tracker.assets.reduce((sum, row) => sum + sgdValue(row), 0);
-      const liabilities = tracker.liabilities.reduce((sum, row) => sum + sgdValue(row), 0);
-      return { market, assets, liabilities, totalAssets: market + assets, netWorth: market + assets - liabilities };
+    function fxRate(currency, book) { return currency === "SGD" ? 1 : number(book.fx[currency]) || 1; }
+    function sgdValue(row, book) { return number(row.amount) * fxRate(row.currency, book); }
+    function holdingValue(row, book) { return number(row.quantity) * number(row.price) * fxRate(row.currency, book); }
+    function totals(book = tracker) {
+      const balances = book.balances;
+      const investments = [...book.holdings, ...book.bonds].reduce((sum, row) => sum + holdingValue(row, book), 0);
+      const accounts = Object.keys(balanceLabels).reduce((sum, key) => sum + number(balances[key]), 0);
+      const liabilities = book.liabilities.reduce((sum, row) => sum + sgdValue(row, book), 0);
+      let cpf = number(balances.oa) + number(balances.sa) + number(balances.ma);
+      let excluded = cpf + number(balances.property);
+      let totalAssets = accounts + investments;
+      for (const row of book.assets) {
+        const value = sgdValue(row, book), category = assetCategory(row);
+        totalAssets += value;
+        if (["oa", "sa", "ma"].includes(category)) cpf += value;
+        if (["oa", "sa", "ma", "otherCpf", "property"].includes(category)) excluded += value;
+      }
+      const netWorth = totalAssets - liabilities;
+      return { netWorth, liquid: netWorth - excluded, cpf, liabilities };
     }
     const currencyOptions = selected => CURRENCIES.map(currency => `<option value="${currency}" ${currency === selected ? "selected" : ""}>${currency}</option>`).join("");
     function renderTracker() {
-      $("#valuation-date").value = tracker.valuationDate || todayISO();
-      const summary = totals();
-      $("#metric-grid").innerHTML = `
-        <div class="metric"><span>Equities & ETFs</span><strong>${money(summary.market)}</strong></div>
-        <div class="metric"><span>Other assets</span><strong>${money(summary.assets)}</strong></div>
-        <div class="metric liability"><span>Liabilities</span><strong>${money(summary.liabilities)}</strong></div>
-        <div class="metric net"><span>Net worth</span><strong>${money(summary.netWorth)}</strong></div>`;
-      $("#holdings-body").innerHTML = tracker.holdings.map(row => `<tr data-row="holdings" data-id="${row.id}"><td><input data-field="ticker" value="${escapeHTML(row.ticker)}" placeholder="Ticker"></td><td><input data-field="description" value="${escapeHTML(row.description)}" placeholder="Description"></td><td><input data-field="quantity" type="number" step="any" value="${number(row.quantity)}"></td><td><input data-field="price" type="number" step="any" value="${number(row.price)}"></td><td><select data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(holdingValue(row))}<br><span class="small muted">${row.priceDate ? dateLabel(row.priceDate) : "Manual"}</span></td><td><button class="button danger tiny" data-remove="holdings" aria-label="Remove holding">×</button></td></tr>`).join("");
-      $("#assets-body").innerHTML = tracker.assets.map(row => `<tr data-row="assets" data-id="${row.id}"><td><input data-field="label" value="${escapeHTML(row.label)}" placeholder="Item"></td><td><input data-field="type" value="${escapeHTML(row.type)}" placeholder="Type"></td><td><input data-field="amount" type="number" step="any" value="${number(row.amount)}"></td><td><select data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(sgdValue(row))}</td><td><button class="button danger tiny" data-remove="assets" aria-label="Remove asset">×</button></td></tr>`).join("");
-      $("#liabilities-body").innerHTML = tracker.liabilities.map(row => `<tr data-row="liabilities" data-id="${row.id}"><td><input data-field="label" value="${escapeHTML(row.label)}" placeholder="Loan, card, mortgage…"></td><td><input data-field="amount" type="number" step="any" value="${number(row.amount)}"></td><td><select data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(sgdValue(row))}</td><td><button class="button danger tiny" data-remove="liabilities" aria-label="Remove liability">×</button></td></tr>`).join("");
-      $("#fx-grid").innerHTML = ["USD", "EUR", "GBP"].map(currency => `<div class="fx-box"><label for="fx-${currency}">${currency} → SGD <span class="fx-date">manual or fetched</span></label><input id="fx-${currency}" data-fx="${currency}" type="number" step="0.0001" value="${number(tracker.fx[currency])}"></div>`).join("");
-      $("#market-status").textContent = tracker.marketUpdated ? `Last refresh: ${tracker.marketUpdated}` : "Enter values manually, or refresh prices and FX rates for the valuation date.";
+      const book = selectedSnapshot?.positions || tracker;
+      const totalOnly = selectedSnapshot && !selectedSnapshot.positions;
+      $("#valuation-date").value = selectedSnapshot?.date || tracker.valuationDate;
+      $("#resume-work").classList.toggle("hidden", !selectedSnapshot);
+      $("#refresh-market").disabled = Boolean(selectedSnapshot) || refreshPending;
+      $("#save-snapshot").disabled = Boolean(selectedSnapshot) || refreshPending;
+      $("#position-panels").classList.toggle("hidden", Boolean(totalOnly));
+      $("#fx-grid").closest("section").classList.toggle("hidden", Boolean(totalOnly));
+      const summary = totalOnly ? selectedSnapshot : totals(book);
+      const captions = {netWorth: "Assets less all liabilities", liquid: "Excludes CPF and property", cpf: "OA + SA + MA", liabilities: "Mortgage, loans and cards"};
+      $("#metric-grid").innerHTML = Object.entries(metricLabels).map(([key, label]) =>
+        `<div class="metric ${key === "netWorth" ? "net" : ""}"><span>${label}</span><strong>${summary[key] == null ? "—" : money(summary[key])}</strong><small>${captions[key]}</small></div>`
+      ).join("");
+      $("#balance-grid").innerHTML = Object.entries(balanceLabels).map(([key,label]) =>
+        `<label>${label}<input data-balance="${key}" type="number" min="0" step="any" value="${number(book.balances[key])}"></label>`
+      ).join("");
+      $("#legacy-assets").classList.toggle("hidden", !book.assets.length);
+      $("#bonds-body").innerHTML = book.bonds.map(row => `<tr data-row="bonds" data-id="${escapeHTML(row.id)}"><td><input aria-label="Bond name" data-field="label" value="${escapeHTML(row.label)}" placeholder="Holding name"></td><td><input aria-label="Bond units" data-field="quantity" type="number" step="any" value="${number(row.quantity)}"></td><td><input aria-label="Bond unit price" data-field="price" type="number" step="any" value="${number(row.price)}"></td><td><select aria-label="Bond currency" data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(holdingValue(row, book))}</td><td><button class="button danger tiny" data-remove="bonds" aria-label="Remove bond holding">×</button></td></tr>`).join("");
+      $("#holdings-body").innerHTML = book.holdings.map(row => `<tr data-row="holdings" data-id="${escapeHTML(row.id)}"><td><input data-field="ticker" value="${escapeHTML(row.ticker)}" placeholder="Ticker"></td><td><input data-field="description" value="${escapeHTML(row.description)}" placeholder="Description"></td><td><input data-field="quantity" type="number" step="any" value="${number(row.quantity)}"></td><td><input data-field="price" type="number" step="any" value="${number(row.price)}"></td><td><select data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(holdingValue(row, book))}<br><span class="small muted">${row.priceDate ? dateLabel(row.priceDate) : "Manual"}</span></td><td><button class="button danger tiny" data-remove="holdings" aria-label="Remove holding">×</button></td></tr>`).join("");
+      $("#assets-body").innerHTML = book.assets.map(row => `<tr data-row="assets" data-id="${escapeHTML(row.id)}"><td><input data-field="label" value="${escapeHTML(row.label)}" placeholder="Item"></td><td><input data-field="type" value="${escapeHTML(row.type)}" placeholder="Type"></td><td><input data-field="amount" type="number" step="any" value="${number(row.amount)}"></td><td><select data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(sgdValue(row, book))}</td><td><button class="button danger tiny" data-remove="assets" aria-label="Remove asset">×</button></td></tr>`).join("");
+      $("#liabilities-body").innerHTML = book.liabilities.map(row => `<tr data-row="liabilities" data-id="${escapeHTML(row.id)}"><td><input data-field="label" value="${escapeHTML(row.label)}" placeholder="Loan, card, mortgage…"></td><td><input data-field="amount" type="number" step="any" value="${number(row.amount)}"></td><td><select data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(sgdValue(row, book))}</td><td><button class="button danger tiny" data-remove="liabilities" aria-label="Remove liability">×</button></td></tr>`).join("");
+      $("#fx-grid").innerHTML = ["USD", "EUR", "GBP"].map(currency => `<div class="fx-box"><label for="fx-${currency}">${currency} → SGD <span class="fx-date">manual or fetched</span></label><input id="fx-${currency}" data-fx="${currency}" type="number" step="0.0001" value="${number(book.fx[currency])}"></div>`).join("");
+      $("#market-status").textContent = book.marketUpdated ? `Last refresh: ${book.marketUpdated}` : "Enter values manually, or refresh prices and FX rates for the valuation date.";
+      $$("#position-panels input, #position-panels select, #position-panels button, #fx-grid input").forEach(control => control.disabled = Boolean(selectedSnapshot));
+      if (selectedSnapshot) setMarketStatus(totalOnly ? "This older snapshot contains only total net worth. No breakdown was recorded." : "Viewing saved balances, prices and exchange rates for " + dateLabel(selectedSnapshot.date) + ".");
       renderSnapshots();
       renderHistory();
     }
     function renderSnapshots() {
       const snapshots = [...tracker.snapshots].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      $("#snapshot-list").innerHTML = snapshots.length ? snapshots.map(row => `<div class="snapshot"><div><strong>${dateLabel(row.date)}</strong><br><small>Saved net worth</small></div><strong>${money(row.netWorth)}</strong></div>`).join("") : `<div class="muted small">No snapshots yet. Save one after updating your figures.</div>`;
+      $("#snapshot-list").innerHTML = snapshots.length ? snapshots.map(row => `<button class="snapshot" data-snapshot="${escapeHTML(row.date)}"><div><strong>${dateLabel(row.date)}</strong><br><small>${row.positions ? "Saved breakdown" : "Total only"}</small></div><strong>${row[$("#history-metric").value] == null ? "—" : money(row[$("#history-metric").value])}</strong></button>`).join("") : `<div class="muted small">No snapshots yet. Save one after updating your figures.</div>`;
     }
     function addTrackerRow(section) {
+      if (section === "bonds") {
+        tracker.bonds.push({id: id(), label: "", quantity: 0, price: 1, currency: "SGD"});
+        saveTracker(); renderTracker(); return;
+      }
       const row = section === "holdings" ? { id: id(), ticker: "", description: "", quantity: 0, price: 0, currency: "USD", priceDate: "" } : section === "assets" ? { id: id(), label: "", type: "Cash", amount: 0, currency: "SGD" } : { id: id(), label: "", amount: 0, currency: "SGD" };
       tracker[section].push(row); saveTracker(); renderTracker();
     }
@@ -357,31 +439,53 @@ const BLOG_POSTS = [];
       if (!match) throw new Error("No closing price available");
       return match;
     }
+    let refreshPending = false;
+    function selectValuation(date) {
+      ++refreshGeneration;
+      refreshPending = false;
+      selectedSnapshot = tracker.snapshots.find(row => row.date === date) || null;
+      if (selectedSnapshot) { renderTracker(); return; }
+      tracker.valuationDate = date;
+      saveTracker(); renderTracker(); refreshMarketData();
+    }
     async function refreshMarketData() {
-      const button = $("#refresh-market"); button.disabled = true;
+      if (selectedSnapshot) return;
+      const generation = ++refreshGeneration;
+      refreshPending = true;
+      const button = $("#refresh-market"); button.disabled = true; $("#save-snapshot").disabled = true;
       const date = tracker.valuationDate;
       setMarketStatus(`Refreshing FX rates and ${tracker.holdings.filter(row => row.ticker).length} price(s)…`);
-      const failures = [];
+      const failures = [], rates = {};
       await Promise.all(["USD", "EUR", "GBP"].map(async currency => {
         try {
           const response = await fetch(`https://api.frankfurter.app/v1/${date}?base=${currency}&symbols=SGD`);
           if (!response.ok) throw new Error(`FX request returned ${response.status}`);
           const data = await response.json(); const rate = number(data.rates?.SGD);
-          if (!rate) throw new Error("No rate supplied"); tracker.fx[currency] = rate;
+          if (!rate) throw new Error("No rate supplied"); rates[currency] = rate;
         } catch { failures.push(`${currency}/SGD`); }
       }));
+      if (generation !== refreshGeneration) return;
       await Promise.all(tracker.holdings.filter(row => row.ticker).map(async row => {
-        try { const result = await fetchClosingPrice(row.ticker, date); row.price = result.price; row.priceDate = result.date; }
+        try { const ticker = row.ticker, price = row.price; const result = await fetchClosingPrice(ticker, date); if (generation !== refreshGeneration || ticker !== row.ticker || price !== row.price) return; row.price = result.price; row.priceDate = result.date; }
         catch { failures.push(row.ticker); }
       }));
+      if (generation !== refreshGeneration) return;
+      refreshPending = false;
+      Object.assign(tracker.fx, rates);
       tracker.marketUpdated = new Date().toLocaleString("en-SG"); saveTracker(); renderTracker();
       setMarketStatus(failures.length ? `Updated available data. Keep or edit manual values for: ${failures.join(", ")}.` : "Market data updated. Check prices and FX rates before relying on a valuation.", failures.length > 0);
       button.disabled = false;
     }
     function renderHistory() {
       const data = [...tracker.snapshots].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const metric = $("#history-metric").value;
+      $("#history-chart").setAttribute("aria-label", metricLabels[metric] + " history in SGD");
       const empty = $("#chart-empty");
-      if (!data.length) { empty.classList.remove("hidden"); if (historyChart) { historyChart.destroy(); historyChart = null; } return; }
+      const values = data.map(row => row[metric] ?? null);
+      const hasValues = values.some(value => value != null);
+      empty.textContent = data.length ? "No saved breakdowns for this measure yet." : "Save your first snapshot to begin a history.";
+      $("#history-chart").classList.toggle("hidden", !hasValues);
+      if (!hasValues) { empty.classList.remove("hidden"); if (historyChart) { historyChart.destroy(); historyChart = null; } return; }
       empty.classList.add("hidden");
       const render = () => {
         if (!window.Chart) return;
@@ -390,17 +494,21 @@ const BLOG_POSTS = [];
           type: "line",
           data: {
             labels: data.map(row => dateLabel(row.date)),
-            datasets: [{ data: data.map(row => row.netWorth), borderColor: "#0f766e", backgroundColor: "rgba(15,118,110,.14)", fill: true, tension: .28, pointRadius: 3 }]
+            datasets: [{ label: metricLabels[metric], data: values, borderColor: "#0f766e", backgroundColor: "rgba(15,118,110,.14)", fill: true, tension: .28, pointRadius: 3 }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => money(context.raw) } } },
-            scales: { y: { ticks: { callback: value => `$${Math.round(value / 1000)}k` } } }
+            scales: { y: { ticks: { callback: value => money(value) } } }
           }
         });
       };
-      if (window.Chart) render(); else loadChart().then(render).catch(() => {});
+      if (window.Chart) render(); else loadChart().then(renderHistory).catch(() => {
+        chartLoading = null;
+        empty.textContent = "Chart unavailable offline. Saved values are listed below.";
+        empty.classList.remove("hidden"); $("#history-chart").classList.add("hidden");
+      });
     }
     let chartLoading = null;
     function loadChart() {
@@ -412,7 +520,9 @@ const BLOG_POSTS = [];
     function saveSnapshot() {
       const current = totals(), date = tracker.valuationDate || todayISO();
       tracker.snapshots = tracker.snapshots.filter(row => row.date !== date);
-      tracker.snapshots.push({ date, netWorth: current.netWorth }); saveTracker(); renderTracker(); setMarketStatus(`Snapshot saved for ${dateLabel(date)}.`);
+      const { holdings, bonds, balances, assets, liabilities, fx, marketUpdated } = tracker;
+      const positions = structuredClone({ holdings, bonds, balances, assets, liabilities, fx, marketUpdated });
+      tracker.snapshots.push({ date, ...current, positions }); saveTracker(); renderTracker(); setMarketStatus(`Snapshot saved for ${dateLabel(date)}.`);
     }
     function downloadFile(filename, contents, type) { const blob = new Blob([contents], { type }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
     function exportBackup() {
@@ -429,6 +539,7 @@ const BLOG_POSTS = [];
         if (!confirm("Restore this backup and replace its corresponding data in this browser?")) return;
         localStorage.setItem(TRACKER_KEY, JSON.stringify(data.tracker));
         if (Array.isArray(data.blogPosts)) localStorage.setItem(BLOG_DRAFT_KEY, JSON.stringify(data.blogPosts));
+        ++refreshGeneration; refreshPending = false; selectedSnapshot = null;
         tracker = loadTracker();
         renderTracker();
         document.dispatchEvent(new Event("backup-restored"));
@@ -450,6 +561,9 @@ const BLOG_POSTS = [];
         const nav = event.target.closest("[data-nav]"); if (nav) { event.preventDefault(); switchView(nav.dataset.nav); return; }
         const read = event.target.closest("[data-read-post]"); if (read) { showArticle(read.dataset.readPost); return; }
         if (event.target.id === "back-to-blog") { closeArticle(); return; }
+        const snapshot = event.target.closest("[data-snapshot]");
+        if (snapshot) { selectValuation(snapshot.dataset.snapshot); return; }
+        if (event.target.id === "resume-work") { selectedSnapshot = null; renderTracker(); return; }
         const add = event.target.closest("[data-add]"); if (add) { addTrackerRow(add.dataset.add); return; }
         const remove = event.target.closest("[data-remove]"); if (remove) { const row = remove.closest("tr"); removeTrackerRow(remove.dataset.remove, row.dataset.id); return; }
         if (event.target.id === "refresh-market") { refreshMarketData(); return; }
@@ -458,7 +572,9 @@ const BLOG_POSTS = [];
         if (event.target.id === "save-snapshot") { saveSnapshot(); return; }
       });
       document.addEventListener("change", event => {
-        if (event.target.id === "valuation-date") { tracker.valuationDate = event.target.value || todayISO(); saveTracker(); renderTracker(); refreshMarketData(); return; }
+        if (event.target.id === "valuation-date") { selectValuation(event.target.value || todayISO()); return; }
+        if (event.target.id === "history-metric") { renderSnapshots(); renderHistory(); return; }
+        if (event.target.matches("[data-balance]")) { tracker.balances[event.target.dataset.balance] = number(event.target.value); saveTracker(); renderTracker(); return; }
         if (event.target.matches("[data-fx]")) { tracker.fx[event.target.dataset.fx] = number(event.target.value); saveTracker(); renderTracker(); return; }
         const cell = event.target.closest("tr[data-row]"); if (cell && event.target.dataset.field) updateTrackerRow(cell.dataset.row, cell.dataset.id, event.target.dataset.field, event.target.value);
       });
