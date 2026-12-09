@@ -195,12 +195,12 @@
           <section class="panel" aria-labelledby="holdings-title">
             <div class="panel-head"><div><h2 id="holdings-title">Equities &amp; ETFs</h2><p id="price-source-note"></p></div></div>
             <div class="table-wrap"><table><thead><tr><th>Ticker</th><th>Description</th><th>Units</th><th>Price</th><th>Currency</th><th class="number">Value (SGD)</th><th></th></tr></thead><tbody id="holdings-body"></tbody></table></div>
-            <button class="button quiet add-row" data-add="holdings">Add holding</button>
+            <button class="button quiet add-row" data-add="holdings" aria-label="Add holding">Add</button>
           </section>
           <section class="panel" aria-labelledby="bond-title">
             <div class="panel-head"><h2 id="bond-title">Bonds, T-Bills &amp; SSB</h2></div>
             <div class="table-wrap"><table><thead><tr><th>Holding</th><th>Units</th><th>Unit price</th><th>Currency</th><th class="number">Value (SGD)</th><th></th></tr></thead><tbody id="bonds-body"></tbody></table></div>
-            <button class="button quiet add-row" data-add="bonds">Add bond holding</button>
+            <button class="button quiet add-row" data-add="bonds" aria-label="Add bond holding">Add</button>
           </section>
           <section class="panel" aria-labelledby="balance-title">
             <div class="panel-head"><h2 id="balance-title">Cash, Bank Accounts, SRS, CPF &amp; Property (SGD)</h2></div>
@@ -210,18 +210,18 @@
           <section id="legacy-assets" class="panel" aria-labelledby="asset-title">
             <div class="panel-head"><div><h2 id="asset-title">Other assets from earlier entries</h2><p>These itemised balances are included in the totals. If a CPF amount combines several accounts, split it across the CPF account fields above and remove the original entry.</p></div></div>
             <div class="table-wrap"><table><thead><tr><th>Item</th><th>Type</th><th>Amount</th><th>Currency</th><th class="number">Value (SGD)</th><th></th></tr></thead><tbody id="assets-body"></tbody></table></div>
-            <button class="button quiet add-row" data-add="assets">Add asset</button>
+            <button class="button quiet add-row" data-add="assets" aria-label="Add asset">Add</button>
           </section>
           <section class="panel" aria-labelledby="liability-title">
             <div class="panel-head"><div><h2 id="liability-title">Liabilities</h2><p>Outstanding balances reduce your net worth.</p></div></div>
             <div class="table-wrap"><table><thead><tr><th>Item</th><th>Amount</th><th>Currency</th><th class="number">Value (SGD)</th><th></th></tr></thead><tbody id="liabilities-body"></tbody></table></div>
-            <button class="button quiet add-row" data-add="liabilities">Add liability</button>
+            <button class="button quiet add-row" data-add="liabilities" aria-label="Add liability">Add</button>
           </section>
         </div>
         <aside class="stack">
           <section class="panel" aria-labelledby="fx-title"><div class="panel-head"><div><h2 id="fx-title">FX to SGD</h2><p>Daily reference rates from Frankfurter. You can enter your own rates.</p></div></div><div id="fx-grid" class="fx-grid"></div></section>
-          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net worth history</h2><p>Saved valuations in SGD.</p></div></div><label for="history-metric">Measure</label><select id="history-metric"><option value="netWorth">Total Net Worth</option><option value="liquid">Liquid Net Worth</option><option value="cpf">Total CPF</option><option value="liabilities">Total Liabilities</option><option value="equities">Equities &amp; ETFs</option><option value="bonds">Bonds, T-Bills &amp; SSB</option><option value="investments">Combined Investments</option></select><div class="chart-box"><canvas id="history-chart" aria-label="Net worth history line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
-          <section class="panel" aria-labelledby="snapshot-title"><div class="panel-head"><div><h2 id="snapshot-title">Snapshots</h2><p>Select a saved date to view its figures.</p></div><button id="save-snapshot" class="button tiny">Save snapshot</button></div><div id="snapshot-list" class="snapshot-list"></div></section>
+          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net Worth History</h2><p>Saved valuations in SGD.</p></div></div><label for="history-metric">Measure</label><select id="history-metric"><option value="netWorth">Total Net Worth</option><option value="liquid">Liquid Net Worth</option><option value="cpf">Total CPF</option><option value="liabilities">Total Liabilities</option><option value="equities">Equities &amp; ETFs</option><option value="bonds">Bonds, T-Bills &amp; SSB</option><option value="investments">Combined Investments</option></select><div class="chart-box"><canvas id="history-chart" aria-label="Net Worth History line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
+          <section class="panel" aria-labelledby="snapshot-title"><div class="panel-head"><div><h2 id="snapshot-title">Snapshots</h2><p>Select a saved date to view its figures.</p></div><button id="save-snapshot" class="button tiny">Save Snapshot</button></div><div id="snapshot-list" class="snapshot-list"></div></section>
         </aside>
       </div>
     </section>
@@ -472,7 +472,7 @@ const BLOG_POSTS = [];
             <label>${type === "property" ? "Value" : "Balance"} (SGD)<input data-account-field="amount" type="number" step="any" value="${number(row.amount)}"></label>
             <button class="button danger tiny" data-remove-account aria-label="Remove ${escapeHTML(row.name)}">×</button>
           </div>`).join("");
-        return `<section class="account-group"><h3>${info.title}</h3>${rows}<button class="button quiet" data-add-account="${type}">Add ${info.name}</button></section>`;
+        return `<section class="account-group"><h3>${info.title}</h3>${rows}<button class="button quiet" data-add-account="${type}" aria-label="Add ${info.name}">Add</button></section>`;
       }).join("");
       $("#balance-grid").innerHTML = Object.entries(balanceLabels).map(([key,label]) =>
         `<label>${label}<input data-balance="${key}" type="number" min="0" step="any" value="${number(book.balances[key])}"></label>`
