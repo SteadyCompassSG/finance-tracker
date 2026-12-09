@@ -208,7 +208,7 @@
             <div class="balance-grid" id="balance-grid"></div>
           </section>
           <section id="legacy-assets" class="panel" aria-labelledby="asset-title">
-            <div class="panel-head"><div><h2 id="asset-title">Other assets from earlier entries</h2><p>These itemised balances are included in the totals. If a CPF amount combines several accounts, split it into OA, SA and MA above and remove the original entry.</p></div></div>
+            <div class="panel-head"><div><h2 id="asset-title">Other assets from earlier entries</h2><p>These itemised balances are included in the totals. If a CPF amount combines several accounts, split it across the CPF account fields above and remove the original entry.</p></div></div>
             <div class="table-wrap"><table><thead><tr><th>Item</th><th>Type</th><th>Amount</th><th>Currency</th><th class="number">Value (SGD)</th><th></th></tr></thead><tbody id="assets-body"></tbody></table></div>
             <button class="button quiet add-row" data-add="assets">Add asset</button>
           </section>
@@ -302,7 +302,7 @@ const BLOG_POSTS = [];
     }
     function closeArticle() { $("#article-reader").classList.add("hidden"); $("#blog-home").classList.remove("hidden"); }
 
-    const balanceLabels = {srs: "SRS Cash Balance", oa: "CPF OA", sa: "CPF SA", ma: "CPF MA"};
+    const balanceLabels = {srs: "SRS Cash Balance", oa: "CPF Ordinary Account", sa: "CPF Special Account", ma: "CPF MediSave Account", ra: "CPF Retirement Account"};
     const accountTypes = {
       cash: {title: "Cash", name: "Cash Account"},
       bank: {title: "Bank Accounts", name: "Bank Account"},
@@ -328,6 +328,7 @@ const BLOG_POSTS = [];
         if (/\b(oa|ordinary)\b/.test(text)) return "oa";
         if (/\b(sa|special)\b/.test(text)) return "sa";
         if (/\b(ma|medisave)\b/.test(text)) return "ma";
+        if (/\b(ra|retirement)\b/.test(text)) return "ra";
         return "otherCpf";
       }
       if (/\b(property|real estate)\b/.test(text)) return "property";
@@ -360,7 +361,7 @@ const BLOG_POSTS = [];
             return false;
           }
           const label = String(row.label || "").trim().toLowerCase();
-          const generic = ["", "cash", "cash & bank accounts", "srs", "srs cash", "cpf oa", "cpf sa", "cpf ma", "property", "property value", "emergency fund"].includes(label);
+          const generic = ["", "cash", "cash & bank accounts", "srs", "srs cash", "cpf oa", "cpf sa", "cpf ma", "cpf ra", "cpf retirement account", "property", "property value", "emergency fund"].includes(label);
           if (generic && row.currency === "SGD" && (Object.hasOwn(balanceLabels, category) || Object.hasOwn(accountTypes, category))) {
             result.balances[category] = number(result.balances[category]) + number(row.amount);
             return false;
@@ -389,6 +390,7 @@ const BLOG_POSTS = [];
       return { equities, bonds, investments: equities + bonds };
     }
     function historyValue(snapshot, metric) {
+      if (metric === "cpf" && snapshot.positions) return totals(snapshot.positions).cpf;
       if (Object.hasOwn(metricLabels, metric)) return snapshot[metric] ?? null;
       return snapshot.positions ? investmentTotals(snapshot.positions)[metric] : null;
     }
@@ -397,7 +399,7 @@ const BLOG_POSTS = [];
       const { investments } = investmentTotals(book);
       const fixedBalances = Object.keys(balanceLabels).reduce((sum, key) => sum + number(balances[key]), 0);
       const liabilities = book.liabilities.reduce((sum, row) => sum + sgdValue(row, book), 0);
-      let cpf = number(balances.oa) + number(balances.sa) + number(balances.ma);
+      let cpf = number(balances.oa) + number(balances.sa) + number(balances.ma) + number(balances.ra);
       let excluded = cpf;
       let totalAssets = fixedBalances + investments;
       for (const row of book.accounts) {
@@ -407,15 +409,15 @@ const BLOG_POSTS = [];
       for (const row of book.assets) {
         const value = sgdValue(row, book), category = assetCategory(row);
         totalAssets += value;
-        if (["oa", "sa", "ma"].includes(category)) cpf += value;
-        if (["oa", "sa", "ma", "otherCpf", "property"].includes(category)) excluded += value;
+        if (["oa", "sa", "ma", "ra"].includes(category)) cpf += value;
+        if (["oa", "sa", "ma", "ra", "otherCpf", "property"].includes(category)) excluded += value;
       }
       const netWorth = totalAssets - liabilities;
       return { netWorth, liquid: netWorth - excluded, cpf, liabilities };
     }
     const currencyOptions = selected => CURRENCIES.map(currency => `<option value="${currency}" ${currency === selected ? "selected" : ""}>${currency}</option>`).join("");
     function renderMetrics(summary) {
-      const captions = {netWorth: "Assets less all liabilities", liquid: "Excludes CPF and property", cpf: "OA + SA + MA", liabilities: "Mortgage, loans and cards"};
+      const captions = {netWorth: "Assets less all liabilities", liquid: "Excludes CPF and property", cpf: "OA + SA + MA + RA", liabilities: "Mortgage, loans and cards"};
       $("#metric-grid").innerHTML = Object.entries(metricLabels).map(([key, label]) =>
         `<div class="metric ${key === "netWorth" ? "net" : ""}"><span>${label}</span><strong>${summary[key] == null ? "—" : money(summary[key])}</strong><small>${captions[key]}</small></div>`
       ).join("");
