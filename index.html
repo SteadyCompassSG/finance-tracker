@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and ETF trackers."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and ETF trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -154,11 +154,28 @@
     #etf-history { margin-top: 14px; }
     .gain { color: var(--teal); }
     .loss { color: var(--red); }
+    .calculator-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .calculator-nav button[aria-pressed="true"] { background: var(--blue); color: white; border-color: transparent; }
+    .calculator-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr); align-items: start; gap: 20px; }
+    .calculator-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 20px 0; }
+    .calculator-inputs .field { min-width: 0; align-content: start; }
+    .calculator-inputs input { min-width: 0; }
+    .calculator-copy { margin: 0 0 16px; }
+    .calculator-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
+    .calculator-results .metric { box-shadow: none; padding: 12px; }
+    .calculator-results strong { overflow-wrap: anywhere; }
+    .calculator-status { min-height: 22px; margin: 10px 0 0; }
+    .calculator-results-panel details { margin-top: 16px; }
+    .calculator-results-panel summary { color: var(--blue); font-weight: 750; cursor: pointer; width: fit-content; }
+    .calculator-results-panel table { min-width: 470px; margin-top: 12px; }
+    .calculator-table-heading { text-align: left; color: var(--ink); font-weight: 700; letter-spacing: normal; text-transform: none; border-top: 1px solid #e6ecf2; padding: 7px; }
     @media (max-width: 660px) {
       #etf-metrics, .etf-breakdown { grid-template-columns: 1fr; }
       .etf-toolbar { align-items: start; }
       #etf-view .panel-head { flex-wrap: wrap; }
     }
+    @media (max-width: 850px) { .calculator-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 365px) { .calculator-inputs, .calculator-results { grid-template-columns: minmax(0, 1fr); } }
 
     .hidden { display: none !important; }
 
@@ -173,6 +190,7 @@
         <button class="active" data-nav="blog">Finance Blog</button>
         <button data-nav="tracker">Net Worth Tracker</button>
         <button data-nav="etf">ETF Tracker</button>
+        <button data-nav="calculators">Calculators</button>
       </nav>
     </div>
   </header>
@@ -287,6 +305,15 @@
           </section>
         </div>
       </div>
+    </section>
+
+    <section id="calculators-view" class="view" aria-labelledby="calculators-title">
+      <header class="hero">
+        <h1 id="calculators-title">Calculators</h1>
+        <p class="lede">Plan how much to invest, how long your money could last, or what it would take to pay off your mortgage sooner.</p>
+      </header>
+      <nav id="calculator-nav" class="calculator-nav" aria-label="Choose a calculator"></nav>
+      <div id="calculator-tools"></div>
     </section>
 
     <p class="footer-note">Steady Compass is an educational personal-finance tool, not financial advice. Market data is best-effort; review any important valuation manually.</p>
@@ -1006,12 +1033,324 @@ const BLOG_POSTS = [];
       } catch (error) { setMarketStatus(error.message || "Could not import that file.", true); }
     }
 
+    const monthlyGrowthRate = annualRate => Math.expm1(Math.log1p(annualRate) / 12);
+    const realReturn = (nominal, inflation) => (1 + nominal / 100) / (1 + inflation / 100) - 1;
+    const yearsAndMonths = months => {
+      const years = Math.floor(months / 12), remainder = months % 12;
+      return [years && `${years} ${years === 1 ? "year" : "years"}`, remainder && `${remainder} ${remainder === 1 ? "month" : "months"}`].filter(Boolean).join(" ") || "0 months";
+    };
+    const yearTick = months => months % 12 ? yearsAndMonths(months) : String(months / 12);
+
+    function savingsProjection(start, contribution, annualRate, years, target = Infinity) {
+      const rate = monthlyGrowthRate(annualRate);
+      let balance = start;
+      let reachedAt = start >= target ? 0 : null;
+      const points = [{ year: 0, balance: start }];
+      for (let month = 1; month <= years * 12; month++) {
+        balance = balance * (1 + rate) + contribution;
+        if (reachedAt == null && balance >= target) reachedAt = month;
+        if (month % 12 === 0) points.push({ year: month / 12, balance });
+      }
+      return { points, reachedAt, balance };
+    }
+    function calculateFire({ start, monthly, spending, withdrawal, growth, inflation, years }) {
+      const target = spending * 12 / (withdrawal / 100);
+      const { points, reachedAt, balance } = savingsProjection(start, monthly, realReturn(growth, inflation), years, target);
+      return {
+        cards: [
+          ["Target portfolio", money(target), "In today’s SGD"],
+          ["Time to reach target", reachedAt == null ? "Outside projection" : reachedAt === 0 ? "Already at target" : yearsAndMonths(reachedAt), reachedAt == null ? `Target is beyond the ${years}-year projection` : "First month at or above target"],
+          [`Portfolio after ${years} years`, money(balance), "In today’s SGD"],
+          ["Annual spending", money(spending * 12), "In today’s SGD"]
+        ],
+        columns: ["Year", "Portfolio", "Target"],
+        rows: points.map(({ year, balance }) => [String(year), money(balance), money(target)]),
+        labels: points.map(({ year }) => String(year)),
+        series: [["Portfolio", points.map(point => point.balance)], ["Target", points.map(() => target)]]
+      };
+    }
+    function calculateGrowth({ start, monthly, growth, inflation, years }) {
+      const { points, balance } = savingsProjection(start, monthly, growth / 100, years);
+      const totalInvested = start + monthly * years * 12;
+      const todayValues = points.map(point => point.balance / (1 + inflation / 100) ** point.year);
+      return {
+        cards: [
+          ["Final balance", money(balance), "Future SGD"],
+          ["Today’s purchasing power", money(todayValues.at(-1)), "Inflation-adjusted SGD"],
+          ["Total invested", money(totalInvested), "Starting amount plus contributions"],
+          ["Investment growth", money(balance - totalInvested), "Change after subtracting total invested"]
+        ],
+        columns: ["Year", "Total invested", "Future balance", "Today’s SGD"],
+        rows: points.map(({ year, balance }, index) => [String(year), money(start + monthly * year * 12), money(balance), money(todayValues[index])]),
+        labels: points.map(point => String(point.year)),
+        series: [["Future balance", points.map(point => point.balance)], ["Today’s purchasing power", todayValues]]
+      };
+    }
+    function calculateDrawdown({ start, age, endAge, spending, growth, inflation, income, incomeAge }) {
+      if (endAge <= age) return { error: "Enter a plan-through age greater than the starting age." };
+      const rate = monthlyGrowthRate(realReturn(growth, inflation));
+      let balance = start, firstShortfall = null, totalWithdrawn = 0, withdrawn = 0, shortfall = 0;
+      const points = [{ age, balance, withdrawn: 0, shortfall: 0 }];
+      for (let month = 1; month <= (endAge - age) * 12; month++) {
+        const ageAtStart = age + Math.floor((month - 1) / 12);
+        const needed = Math.max(0, spending - (ageAtStart >= incomeAge ? income : 0));
+        balance *= 1 + rate;
+        const payment = Math.min(balance, needed);
+        balance -= payment;
+        withdrawn += payment;
+        totalWithdrawn += payment;
+        shortfall += needed - payment;
+        if (needed - payment > 0.005 && firstShortfall == null) firstShortfall = month;
+        if (month % 12 === 0) {
+          points.push({ age: age + month / 12, balance, withdrawn, shortfall });
+          withdrawn = 0;
+          shortfall = 0;
+        }
+      }
+      return {
+        cards: [
+          [`Portfolio at age ${endAge}`, money(balance), "In today’s SGD"],
+          ["First spending shortfall", firstShortfall == null ? "None in projection" : `Age ${yearsAndMonths(age * 12 + firstShortfall)}`, "When income and portfolio withdrawals no longer cover spending"],
+          ["Total portfolio withdrawals", money(totalWithdrawn), "In today’s SGD"],
+          ["Monthly spending", money(spending), "In today’s SGD"]
+        ],
+        columns: ["Age", "Portfolio", "Withdrawn that year", "Shortfall that year"],
+        rows: points.map(point => [String(point.age), money(point.balance), money(point.withdrawn), money(point.shortfall)]),
+        labels: points.map(point => String(point.age)),
+        series: [["Portfolio", points.map(point => point.balance)]]
+      };
+    }
+    function mortgageSchedule(principal, rate, months, payment) {
+      let balance = principal, totalInterest = 0;
+      const points = [{ balance, totalInterest }];
+      for (let month = 1; month <= months && balance > 0; month++) {
+        const interest = balance * rate;
+        const due = balance + interest;
+        balance = month === months || due - payment < 0.000001 ? 0 : due - payment;
+        totalInterest += interest;
+        points.push({ balance, totalInterest });
+      }
+      return { points, totalInterest, payoff: points.length - 1 };
+    }
+    function calculateMortgage({ principal, interest, years, extra, firstPayment }) {
+      const months = years * 12, rate = interest / 1200;
+      const payment = rate ? principal * rate / -Math.expm1(-months * Math.log1p(rate)) : principal / months;
+      const standard = mortgageSchedule(principal, rate, months, payment);
+      const scenario = extra > 0 ? mortgageSchedule(principal, rate, months, payment + extra) : standard;
+      const periods = Array.from({ length: years + 1 }, (_, year) => year * 12);
+      if (scenario.payoff % 12) periods.push(scenario.payoff);
+      periods.sort((first, second) => first - second);
+      let paidIn = yearsAndMonths(scenario.payoff);
+      if (firstPayment) {
+        const date = new Date(`${firstPayment}T12:00:00Z`);
+        date.setUTCDate(1);
+        date.setUTCMonth(date.getUTCMonth() + scenario.payoff - 1);
+        paidIn = new Intl.DateTimeFormat("en-SG", { month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+      }
+      const scenarioAt = month => scenario.points[Math.min(month, scenario.payoff)];
+      const standardAt = month => standard.points[Math.min(month, standard.payoff)];
+      return {
+        cards: [
+          ["Monthly repayment", etfMoney.format(payment), extra > 0 ? `${etfMoney.format(payment + extra)} with extra payment` : "Scheduled principal and interest"],
+          ["Total interest", etfMoney.format(scenario.totalInterest), extra > 0 ? `${etfMoney.format(standard.totalInterest - scenario.totalInterest)} saved` : "Over the original term"],
+          ["Final payment", paidIn, firstPayment ? `After ${yearsAndMonths(scenario.payoff)}` : "Time from the start of the loan"],
+          ["Time saved", extra > 0 ? yearsAndMonths(Math.max(0, standard.payoff - scenario.payoff)) : "—", extra > 0 ? "Compared with the original schedule" : "Add an extra monthly payment to compare"]
+        ],
+        columns: ["Years elapsed", "Original balance", "Projected balance", "Interest paid to date"],
+        rows: periods.map(month => [yearTick(month), money(standardAt(month).balance), money(scenarioAt(month).balance), money(scenarioAt(month).totalInterest)]),
+        labels: periods.map(yearTick),
+        months: periods,
+        series: extra > 0
+          ? [["With extra payments", periods.map(month => scenarioAt(month).balance)], ["Original schedule", periods.map(month => standardAt(month).balance)]]
+          : [["Loan balance", periods.map(month => standardAt(month).balance)]]
+      };
+    }
+
+    const amountField = (key, label, value, min = 0) => ({ key, label, value, min, max: 1e9, step: .01 });
+    const yearField = (key, label, value, min, max) => ({ key, label, value, min, max, step: 1 });
+    const rateField = (key, label, value, min, max) => ({ key, label, value, min, max, step: .01 });
+    const calculatorTools = {
+      fire: {
+        title: "FIRE Planner",
+        description: "Estimate a financial independence target and the time it could take to reach it.",
+        assumptions: "Spending and contributions are in today’s SGD. Contributions keep pace with inflation and are added at the end of each month.",
+        axisLabel: "Years",
+        fields: [amountField("start", "Starting investments (SGD)", 100000), amountField("monthly", "Monthly contribution (SGD)", 1500),
+          amountField("spending", "Monthly spending (SGD)", 3000, .01), rateField("withdrawal", "Withdrawal rate (%)", 4, .01, 100),
+          rateField("growth", "Annual return (%)", 5, -99.99, 100), rateField("inflation", "Annual inflation (%)", 2, -50, 50),
+          yearField("years", "Projection years", 40, 1, 80)],
+        calculate: calculateFire
+      },
+      growth: {
+        title: "Investment Growth",
+        description: "Compare the amount you invest with the growth it could generate.",
+        assumptions: "The return compounds monthly. Contributions stay fixed in future SGD and are added at the end of each month.",
+        axisLabel: "Years",
+        fields: [amountField("start", "Starting investment (SGD)", 10000), amountField("monthly", "Monthly contribution (SGD)", 500),
+          rateField("growth", "Annual return (%)", 5, -99.99, 100), rateField("inflation", "Annual inflation (%)", 2, -50, 50),
+          yearField("years", "Investment years", 20, 1, 80)],
+        calculate: calculateGrowth
+      },
+      drawdown: {
+        title: "Retirement Drawdown",
+        description: "See how spending and income that starts later affect your retirement portfolio.",
+        assumptions: "Enter spending and income in today’s SGD. Income covers spending first. Add CPF LIFE or other recurring income using the amount and age you expect. Excess income stays outside the portfolio.",
+        axisLabel: "Age",
+        fields: [amountField("start", "Starting portfolio (SGD)", 600000), amountField("spending", "Monthly spending (SGD)", 3500),
+          yearField("age", "Starting age", 60, 18, 119), yearField("endAge", "Plan-through age", 95, 19, 120),
+          rateField("growth", "Annual return (%)", 4, -99.99, 100), rateField("inflation", "Annual inflation (%)", 2, -50, 50),
+          amountField("income", "Optional monthly income (SGD)", 0), yearField("incomeAge", "Income starts at age", 65, 18, 120)],
+        calculate: calculateDrawdown
+      },
+      mortgage: {
+        title: "Mortgage Calculator",
+        description: "Estimate monthly repayments and compare what happens when you pay extra towards the loan.",
+        assumptions: "The model uses a constant interest rate and monthly repayments. It excludes fees, penalties and rate resets.",
+        axisLabel: "Years elapsed",
+        fields: [amountField("principal", "Loan amount (SGD)", 500000, .01), rateField("interest", "Annual interest rate (%)", 3, 0, 100),
+          yearField("years", "Loan term (years)", 25, 1, 50), amountField("extra", "Extra monthly payment (SGD)", 0),
+          { key: "firstPayment", label: "First payment date (optional)", type: "date" }],
+        calculate: calculateMortgage
+      }
+    };
+    let activeCalculator = "fire";
+    const calculatorRuns = new Map();
+
+    function mountCalculators() {
+      $("#calculator-nav").innerHTML = Object.entries(calculatorTools).map(([key, tool]) =>
+        `<button class="button secondary" type="button" data-calculator="${key}" aria-controls="calculator-${key}" aria-pressed="false">${tool.title}</button>`
+      ).join("");
+      $("#calculator-tools").innerHTML = Object.entries(calculatorTools).map(([key, tool]) => {
+        const fields = tool.fields.map(({ key: name, label, value, min, max, step, type }) =>
+          `<div class="field"><label for="calc-${key}-${name}">${label}</label><input id="calc-${key}-${name}" name="${name}" ${type === "date" ? 'type="date" min="1900-01-01" max="9948-12-31"' : `type="number" value="${value}" min="${min}" max="${max}" step="${step}" required`}></div>`
+        ).join("");
+        return `<section id="calculator-${key}" class="calculator-grid hidden" aria-labelledby="calculator-title-${key}">
+          <form class="panel" data-calculator-form="${key}">
+            <h2 id="calculator-title-${key}">${tool.title}</h2>
+            <p class="small muted">${tool.description}</p>
+            <div class="calculator-inputs">${fields}</div>
+            ${key === "fire" ? '<div class="calculator-copy"><button class="text-button" id="copy-liquid-net-worth" type="button">Use liquid net worth from tracker</button></div>' : ""}
+            <button class="button" type="submit">Calculate</button>
+            <p class="calculator-status small muted" role="status"></p>
+            <p class="small muted">${tool.assumptions}</p>
+          </form>
+          <section class="panel calculator-results-panel" aria-labelledby="calculator-results-${key}">
+            <div class="panel-head"><div><h3 id="calculator-results-${key}">Projection</h3><p>Amounts in SGD</p></div></div>
+            <div class="calculator-results" aria-live="polite"></div>
+            <div class="chart-box calculator-chart hidden"><canvas aria-label="${tool.title} projection chart" role="img"></canvas></div>
+            <p class="small muted calculator-chart-message hidden">Chart unavailable. See the figures below.</p>
+            <details><summary>Year-by-year figures</summary><div class="table-wrap"><table aria-label="${tool.title} year-by-year figures"></table></div></details>
+          </section>
+        </section>`;
+      }).join("");
+      $("#calculator-nav").addEventListener("click", event => {
+        const button = event.target.closest("[data-calculator]");
+        if (button) showCalculator(button.dataset.calculator);
+      });
+      $("#calculator-tools").addEventListener("submit", event => {
+        const form = event.target.closest("[data-calculator-form]");
+        if (!form) return;
+        event.preventDefault();
+        runCalculator(form.dataset.calculatorForm);
+      });
+      $("#calculator-tools").addEventListener("input", event => {
+        const form = event.target.closest("[data-calculator-form]");
+        if (form) $(".calculator-status", form).textContent = "Select Calculate to update the projection.";
+      });
+      $("#copy-liquid-net-worth").addEventListener("click", () => {
+        const form = $("[data-calculator-form=fire]");
+        const input = form.elements.start;
+        const liquid = totals().liquid;
+        if (!Number.isFinite(liquid) || liquid < 0 || liquid > Number(input.max)) {
+          $(".calculator-status", form).textContent = "The tracker’s liquid net worth is outside this field’s range. Enter the amount available to invest.";
+          return;
+        }
+        input.value = Math.round(liquid * 100) / 100;
+        $(".calculator-status", form).textContent = "Liquid net worth copied. Review the starting amount, then select Calculate.";
+      });
+    }
+    function showCalculator(key) {
+      activeCalculator = key;
+      for (const button of $$("#calculator-nav button")) {
+        const active = button.dataset.calculator === key;
+        button.setAttribute("aria-pressed", active);
+        document.getElementById(button.getAttribute("aria-controls")).classList.toggle("hidden", !active);
+      }
+      const previous = calculatorRuns.get(key);
+      if (previous) drawCalculatorChart(key, previous);
+      else runCalculator(key);
+    }
+    function runCalculator(key) {
+      const panel = $(`#calculator-${key}`);
+      const form = $("form", panel);
+      const status = $(".calculator-status", form);
+      if (!form.reportValidity()) return;
+      const tool = calculatorTools[key];
+      const values = Object.fromEntries(tool.fields.map(({ key: name, type }) => {
+        const input = form.elements.namedItem(name);
+        return [name, type === "date" ? input.value : input.valueAsNumber];
+      }));
+      const result = tool.calculate(values);
+      status.textContent = result.error || "";
+      if (result.error) return;
+      calculatorRuns.set(key, result);
+      $(".calculator-results", panel).innerHTML = result.cards.map(([label, value, detail], index) =>
+        `<div class="metric ${index === 0 ? "net" : ""}"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong><small>${escapeHTML(detail)}</small></div>`
+      ).join("");
+      $("table", panel).innerHTML = `<thead><tr>${result.columns.map((title, index) => `<th scope="col" class="${index ? "number" : ""}">${escapeHTML(title)}</th>`).join("")}</tr></thead>
+        <tbody>${result.rows.map(([label, ...values]) => `<tr><th scope="row" class="calculator-table-heading">${escapeHTML(label)}</th>${values.map(value => `<td class="number">${escapeHTML(value)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      drawCalculatorChart(key, result);
+    }
+    async function drawCalculatorChart(key, result) {
+      const panel = $(`#calculator-${key}`);
+      const chart = $(".calculator-chart", panel);
+      const canvas = $("canvas", chart);
+      const message = $(".calculator-chart-message", panel);
+      const isCurrent = () => activeCalculator === key && calculatorRuns.get(key) === result && $("#calculators-view").classList.contains("active");
+      try {
+        await loadChart();
+        if (!window.Chart) throw new Error("Chart.js unavailable");
+      }
+      catch {
+        if (isCurrent()) {
+          chart.classList.add("hidden");
+          message.classList.remove("hidden");
+        }
+        return;
+      }
+      if (!isCurrent()) return;
+      message.classList.add("hidden");
+      chart.classList.remove("hidden");
+      window.Chart.getChart(canvas)?.destroy();
+      new Chart(canvas, {
+        type: "line",
+        data: { labels: result.labels, datasets: result.series.map(([label, data], index) => ({
+          label,
+          data: result.months ? data.map((y, point) => ({ x: result.months[point] / 12, y })) : data,
+          borderColor: index === 0 ? "#0f766e" : "#385fbd", borderDash: index ? [6, 4] : [], tension: 0, pointRadius: 0, pointHoverRadius: 4
+        })) },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { display: result.series.length > 1 }, tooltip: { callbacks: {
+            title: items => result.labels[items[0]?.dataIndex] || "",
+            label: item => `${item.dataset.label}: ${money(item.parsed.y)}`
+          } } },
+          scales: {
+            x: { type: result.months ? "linear" : "category", title: { display: true, text: calculatorTools[key].axisLabel }, ticks: { maxTicksLimit: 7 } },
+            y: { ticks: { callback: value => money(value) } }
+          }
+        }
+      });
+    }
+
     function switchView(view) {
       if (!document.getElementById(view + "-view")?.classList.contains("view")) view = "blog";
       $$(".view").forEach(section => section.classList.toggle("active", section.id === `${view}-view`));
       $$("[data-nav]").forEach(button => button.classList.toggle("active", button.dataset.nav === view));
       if (view === "tracker") renderTracker();
       if (view === "etf") renderETFTracker();
+      if (view === "calculators") showCalculator(activeCalculator);
       if (view === "blog") { closeArticle(); renderBlog(); }
       history.replaceState(null, "", `#${view}`);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1073,7 +1412,7 @@ const BLOG_POSTS = [];
     function init() {
       const layout = $("#site-layout");
       layout.before(layout.content.cloneNode(true));
-      renderBlog(); renderTracker(); bindEvents();
+      renderBlog(); renderTracker(); bindEvents(); mountCalculators();
       const openLinkedView = () => switchView(location.hash.slice(1) || "blog");
       document.addEventListener("DOMContentLoaded", openLinkedView, { once: true });
       window.addEventListener("hashchange", openLinkedView);
