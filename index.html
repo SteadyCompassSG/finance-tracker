@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-5DbZbLsgRTzMUeywqxp/ll7AbWMdfWPb1W4cwFj88Oc='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-fqCSDj3ZH71JYTn428LRdq7BHwBkWruotNfCSHy8C+0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -165,6 +165,12 @@
     .calculator-inputs input { min-width: 0; }
     .calculator-copy { margin: 0 0 16px; }
     .calculator-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
+    .mortgage-prepayments { border: 0; border-top: 1px solid var(--line); margin: 0 0 18px; padding: 12px 0 0; min-width: 0; }
+    .mortgage-prepayments legend { color: var(--ink); font-weight: 750; padding: 0 6px 0 0; }
+    .mortgage-prepayments > p { margin: 0 0 10px; }
+    .mortgage-prepayment-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto; gap: 8px; align-items: end; margin-bottom: 10px; }
+    .mortgage-prepayment-row .field, .mortgage-prepayment-row input { min-width: 0; }
+    .mortgage-prepayment-row .button { min-height: 42px; }
     .calculator-results .metric { box-shadow: none; padding: 12px; }
     .calculator-results strong { overflow-wrap: anywhere; }
     .calculator-status { min-height: 22px; margin: 10px 0 0; }
@@ -178,7 +184,11 @@
       #investments-view .panel-head { flex-wrap: wrap; }
     }
     @media (max-width: 850px) { .calculator-grid { grid-template-columns: minmax(0, 1fr); } }
-    @media (max-width: 365px) { .calculator-inputs, .calculator-results { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 365px) {
+      .calculator-inputs, .calculator-results { grid-template-columns: minmax(0, 1fr); }
+      .mortgage-prepayment-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mortgage-prepayment-row .button { grid-column: 1 / -1; justify-self: start; }
+    }
 
     .hidden { display: none !important; }
 
@@ -1201,7 +1211,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const years = Math.floor(months / 12), remainder = months % 12;
       return [years && `${years} ${years === 1 ? "year" : "years"}`, remainder && `${remainder} ${remainder === 1 ? "month" : "months"}`].filter(Boolean).join(" ") || "0 months";
     };
-    const yearTick = months => months % 12 ? yearsAndMonths(months) : String(months / 12);
 
     function savingsProjection(start, contribution, annualRate, years, target = Infinity) {
       const rate = monthlyGrowthRate(annualRate);
@@ -1282,26 +1291,54 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         series: [["Portfolio", points.map(point => point.balance)]]
       };
     }
-    function mortgageSchedule(principal, rate, months, payment) {
+    const mortgageMaxMonths = 600;
+
+    function mortgageSchedule(principal, rate, months, extra = 0, prepayments = []) {
       let balance = principal, totalInterest = 0;
       const points = [{ balance, totalInterest }];
+      const payments = prepayments.map(payment => ({ ...payment, applied: 0 }));
+      const paymentsByMonth = new Map();
+      for (const payment of payments) {
+        if (!paymentsByMonth.has(payment.month)) paymentsByMonth.set(payment.month, []);
+        paymentsByMonth.get(payment.month).push(payment);
+      }
+      const logRate = Math.log1p(rate);
+      const annuityFactor = term => rate ? -Math.expm1(-term * logRate) : term;
+      const originalFactor = annuityFactor(months);
+      let balanceReduction = 0;
       for (let month = 1; month <= months && balance > 0; month++) {
-        const interest = balance * rate;
-        const due = balance + interest;
-        balance = month === months || due - payment < 0.000001 ? 0 : due - payment;
-        totalInterest += interest;
+        totalInterest += balance * rate;
+        // Use the original amortization balance to avoid accumulating rounding error.
+        const originalBalance = principal * (annuityFactor(months - month) / originalFactor);
+        balanceReduction *= 1 + rate;
+        balance = Math.max(0, originalBalance - balanceReduction);
+        const monthlyExtra = Math.min(extra, balance);
+        balance -= monthlyExtra;
+        balanceReduction += monthlyExtra;
+        if (balance <= principal * Number.EPSILON * 8) balance = 0;
+        for (const payment of paymentsByMonth.get(month) || []) {
+          payment.applied = Math.min(payment.amount, balance);
+          balance -= payment.applied;
+          balanceReduction += payment.applied;
+          if (balance <= principal * Number.EPSILON * 8) balance = 0;
+        }
         points.push({ balance, totalInterest });
       }
-      return { points, totalInterest, payoff: points.length - 1 };
+      return { points, totalInterest, payoff: points.length - 1, payments };
     }
-    function calculateMortgage({ principal, interest, years, extra, firstPayment }) {
-      const months = years * 12, rate = interest / 1200;
+    function calculateMortgage({ principal, interest, months, extra, firstPayment, prepayments }) {
+      const rate = interest / 1200;
       const payment = rate ? principal * rate / -Math.expm1(-months * Math.log1p(rate)) : principal / months;
-      const standard = mortgageSchedule(principal, rate, months, payment);
-      const scenario = extra > 0 ? mortgageSchedule(principal, rate, months, payment + extra) : standard;
-      const periods = Array.from({ length: years + 1 }, (_, year) => year * 12);
-      if (scenario.payoff % 12) periods.push(scenario.payoff);
-      periods.sort((first, second) => first - second);
+      const standard = mortgageSchedule(principal, rate, months);
+      const hasExtras = extra > 0 || prepayments.length > 0;
+      const scenario = hasExtras ? mortgageSchedule(principal, rate, months, extra, prepayments) : standard;
+      const periods = new Set([0, months, scenario.payoff]);
+      for (let year = 12; year < months; year += 12) periods.add(year);
+      for (const paid of scenario.payments) {
+        if (paid.applied > 0) periods.add(paid.month);
+      }
+      const plottedMonths = [...periods].sort((first, second) => first - second);
+      const labels = plottedMonths.map(yearsAndMonths);
       let paidIn = yearsAndMonths(scenario.payoff);
       if (firstPayment) {
         const date = new Date(`${firstPayment}T12:00:00Z`);
@@ -1314,17 +1351,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       return {
         cards: [
           ["Monthly repayment", sgdMoney.format(payment), extra > 0 ? `${sgdMoney.format(payment + extra)} with extra payment` : "Scheduled principal and interest"],
-          ["Total interest", sgdMoney.format(scenario.totalInterest), extra > 0 ? `${sgdMoney.format(standard.totalInterest - scenario.totalInterest)} saved` : "Over the original term"],
+          ["Total interest", sgdMoney.format(scenario.totalInterest), hasExtras ? `${sgdMoney.format(Math.max(0, standard.totalInterest - scenario.totalInterest))} saved` : "Over the original term"],
           ["Final payment", paidIn, firstPayment ? `After ${yearsAndMonths(scenario.payoff)}` : "Time from the start of the loan"],
-          ["Time saved", extra > 0 ? yearsAndMonths(Math.max(0, standard.payoff - scenario.payoff)) : "—", extra > 0 ? "Compared with the original schedule" : "Add an extra monthly payment to compare"]
+          ["Time saved", hasExtras ? yearsAndMonths(standard.payoff - scenario.payoff) : "—", hasExtras ? "Compared with the original schedule" : "Add an extra payment to compare"]
         ],
-        columns: ["Years elapsed", "Original balance", "Projected balance", "Interest paid to date"],
-        rows: periods.map(month => [yearTick(month), money(standardAt(month).balance), money(scenarioAt(month).balance), money(scenarioAt(month).totalInterest)]),
-        labels: periods.map(yearTick),
-        months: periods,
-        series: extra > 0
-          ? [["With extra payments", periods.map(month => scenarioAt(month).balance)], ["Original schedule", periods.map(month => standardAt(month).balance)]]
-          : [["Loan balance", periods.map(month => standardAt(month).balance)]]
+        columns: ["Elapsed time", "Original balance", "Projected balance", "Interest paid to date"],
+        rows: plottedMonths.map((month, index) => [labels[index], money(standardAt(month).balance), money(scenarioAt(month).balance), money(scenarioAt(month).totalInterest)]),
+        labels,
+        months: plottedMonths,
+        series: hasExtras
+          ? [["With extra payments", plottedMonths.map(month => scenarioAt(month).balance)], ["Original schedule", plottedMonths.map(month => standardAt(month).balance)]]
+          : [["Loan balance", plottedMonths.map(month => standardAt(month).balance)]],
+        prepayments: scenario.payments
       };
     }
 
@@ -1367,22 +1405,27 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       mortgage: {
         title: "Mortgage Calculator",
         description: "Estimate monthly repayments and compare what happens when you pay extra towards the loan.",
-        assumptions: "The model uses a constant interest rate and monthly repayments. It excludes fees, penalties and rate resets.",
-        axisLabel: "Years elapsed",
+        assumptions: "The scheduled repayment stays the same after a prepayment. The model uses a constant rate and excludes fees and penalties.",
+        axisLabel: "Months elapsed",
+        figureLabel: "Amortization figures",
         fields: [amountField("principal", "Loan amount (SGD)", 500000, .01), rateField("interest", "Annual interest rate (%)", 3, 0, 100),
-          yearField("years", "Loan term (years)", 25, 1, 50), amountField("extra", "Extra monthly payment (SGD)", 0),
+          { key: "months", label: "Loan term (months)", value: 300, min: 1, max: mortgageMaxMonths, step: 1 },
+          amountField("extra", "Extra monthly payment (SGD)", 0),
           { key: "firstPayment", label: "First payment date (optional)", type: "date" }],
         calculate: calculateMortgage
       }
     };
     let activeCalculator = "fire";
     const calculatorRuns = new Map();
+    let mortgagePrepaymentId = 0;
 
     function mountCalculators() {
       $("#calculator-nav").innerHTML = Object.entries(calculatorTools).map(([key, tool]) =>
         `<button class="button secondary" type="button" data-calculator="${key}" aria-controls="calculator-${key}" aria-pressed="false">${tool.title}</button>`
       ).join("");
-      $("#calculator-tools").innerHTML = Object.entries(calculatorTools).map(([key, tool]) => {
+      const tools = $("#calculator-tools");
+      tools.innerHTML = Object.entries(calculatorTools).map(([key, tool]) => {
+        const figureLabel = tool.figureLabel || "Year-by-year figures";
         const fields = tool.fields.map(({ key: name, label, value, min, max, step, type }) =>
           `<div class="field"><label for="calc-${key}-${name}">${label}</label><input id="calc-${key}-${name}" name="${name}" ${type === "date" ? 'type="date" min="1900-01-01" max="9948-12-31"' : `type="number" value="${value}" min="${min}" max="${max}" step="${step}" required`}></div>`
         ).join("");
@@ -1391,6 +1434,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             <h2 id="calculator-title-${key}">${tool.title}</h2>
             <p class="small muted">${tool.description}</p>
             <div class="calculator-inputs">${fields}</div>
+            ${key === "mortgage" ? `<fieldset class="mortgage-prepayments">
+              <legend>One-off prepayments</legend>
+              <p class="small muted">Month 1 is the first scheduled payment. One-off prepayments come after the scheduled and any extra monthly payments.</p>
+              <div id="mortgage-prepayment-rows"></div>
+              <button class="button secondary" id="mortgage-add-prepayment" type="button">Add</button>
+            </fieldset>` : ""}
             ${key === "fire" ? '<div class="calculator-copy"><button class="text-button" id="copy-liquid-net-worth" type="button">Use liquid net worth from tracker</button></div>' : ""}
             <button class="button" type="submit">Calculate</button>
             <p class="calculator-status small muted" role="status"></p>
@@ -1401,7 +1450,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             <div class="calculator-results" aria-live="polite"></div>
             <div class="chart-box calculator-chart hidden"><canvas aria-label="${tool.title} projection chart" role="img"></canvas></div>
             <p class="small muted calculator-chart-message hidden">Chart unavailable. See the figures below.</p>
-            <details><summary>Year-by-year figures</summary><div class="table-wrap"><table aria-label="${tool.title} year-by-year figures"></table></div></details>
+            <details><summary>${figureLabel}</summary><div class="table-wrap"><table data-calculator-figures aria-label="${tool.title} ${figureLabel.toLowerCase()}"></table></div></details>
+            ${key === "mortgage" ? `<details id="mortgage-prepayment-results" class="hidden" open>
+              <summary>Prepayment breakdown</summary>
+              <div class="table-wrap"><table aria-label="One-off prepayment breakdown">
+                <thead><tr><th scope="col">Loan month</th><th scope="col" class="number">Planned</th><th scope="col" class="number">Applied</th><th scope="col">Status</th></tr></thead>
+                <tbody></tbody>
+              </table></div>
+            </details>` : ""}
           </section>
         </section>`;
       }).join("");
@@ -1409,15 +1465,37 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         const button = event.target.closest("[data-calculator]");
         if (button) showCalculator(button.dataset.calculator);
       });
-      $("#calculator-tools").addEventListener("submit", event => {
+      tools.addEventListener("submit", event => {
         const form = event.target.closest("[data-calculator-form]");
         if (!form) return;
         event.preventDefault();
         runCalculator(form.dataset.calculatorForm);
       });
-      $("#calculator-tools").addEventListener("input", event => {
+      tools.addEventListener("input", event => {
         const form = event.target.closest("[data-calculator-form]");
         if (form) $(".calculator-status", form).textContent = "Select Calculate to update the projection.";
+      });
+      const addPrepayment = $("#mortgage-add-prepayment");
+      const prepaymentRows = $("#mortgage-prepayment-rows");
+      const prepaymentStatus = $(".calculator-status", addPrepayment.form);
+      addPrepayment.addEventListener("click", () => {
+        const id = ++mortgagePrepaymentId;
+        prepaymentRows.insertAdjacentHTML("beforeend", `<div class="mortgage-prepayment-row" data-prepayment>
+          <div class="field"><label for="prepayment-month-${id}">Loan month</label>
+            <input id="prepayment-month-${id}" data-prepayment-month type="number" min="1" max="${mortgageMaxMonths}" step="1" required></div>
+          <div class="field"><label for="prepayment-amount-${id}">Amount (SGD)</label>
+            <input id="prepayment-amount-${id}" data-prepayment-amount type="number" min="0.01" max="1000000000" step="0.01" required></div>
+          <button class="button secondary" type="button" data-remove-prepayment aria-label="Remove prepayment ${id}">Remove</button>
+        </div>`);
+        $("[data-prepayment-month]", prepaymentRows.lastElementChild).focus();
+        prepaymentStatus.textContent = "Select Calculate to update the projection.";
+      });
+      prepaymentRows.addEventListener("click", event => {
+        const remove = event.target.closest("[data-remove-prepayment]");
+        if (!remove) return;
+        remove.closest("[data-prepayment]").remove();
+        addPrepayment.focus();
+        prepaymentStatus.textContent = "Select Calculate to update the projection.";
       });
       $("#copy-liquid-net-worth").addEventListener("click", () => {
         const form = $("[data-calculator-form=fire]");
@@ -1452,6 +1530,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         const input = form.elements.namedItem(name);
         return [name, type === "date" ? input.value : input.valueAsNumber];
       }));
+      if (key === "mortgage") {
+        values.prepayments = $$("[data-prepayment]", form).map(row => ({
+          month: $("[data-prepayment-month]", row).valueAsNumber,
+          amount: $("[data-prepayment-amount]", row).valueAsNumber
+        }));
+      }
       const result = tool.calculate(values);
       status.textContent = result.error || "";
       if (result.error) return;
@@ -1459,8 +1543,17 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       $(".calculator-results", panel).innerHTML = result.cards.map(([label, value, detail], index) =>
         `<div class="metric ${index === 0 ? "net" : ""}"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong><small>${escapeHTML(detail)}</small></div>`
       ).join("");
-      $("table", panel).innerHTML = `<thead><tr>${result.columns.map((title, index) => `<th scope="col" class="${index ? "number" : ""}">${escapeHTML(title)}</th>`).join("")}</tr></thead>
+      $("[data-calculator-figures]", panel).innerHTML = `<thead><tr>${result.columns.map((title, index) => `<th scope="col" class="${index ? "number" : ""}">${escapeHTML(title)}</th>`).join("")}</tr></thead>
         <tbody>${result.rows.map(([label, ...values]) => `<tr><th scope="row" class="calculator-table-heading">${escapeHTML(label)}</th>${values.map(value => `<td class="number">${escapeHTML(value)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      if (key === "mortgage") {
+        const breakdown = $("#mortgage-prepayment-results");
+        breakdown.classList.toggle("hidden", !result.prepayments.length);
+        $("tbody", breakdown).innerHTML = result.prepayments.map(({ month, amount, applied }) => {
+          const status = applied === 0 ? "Loan already paid off" : amount - applied >= .005 ? "Capped at remaining balance" : "Applied";
+          return `<tr><th scope="row">${month}</th><td class="number">${sgdMoney.format(amount)}</td>
+            <td class="number">${sgdMoney.format(applied)}</td><td>${status}</td></tr>`;
+        }).join("");
+      }
       drawCalculatorChart(key, result);
     }
     function drawCalculatorChart(key, result) {
@@ -1480,7 +1573,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         type: "line",
         data: { labels: result.labels, datasets: result.series.map(([label, data], index) => ({
           label,
-          data: result.months ? data.map((y, point) => ({ x: result.months[point] / 12, y })) : data,
+          data: result.months ? data.map((y, point) => ({ x: result.months[point], y })) : data,
           borderColor: index === 0 ? "#0f766e" : "#385fbd", borderDash: index ? [6, 4] : [], tension: 0, pointRadius: 0, pointHoverRadius: 4
         })) },
         options: {
@@ -1491,7 +1584,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             label: item => `${item.dataset.label}: ${money(item.parsed.y)}`
           } } },
           scales: {
-            x: { type: result.months ? "linear" : "category", title: { display: true, text: calculatorTools[key].axisLabel }, ticks: { maxTicksLimit: 7 } },
+            x: { type: result.months ? "linear" : "category", title: { display: true, text: calculatorTools[key].axisLabel },
+              ticks: { maxTicksLimit: 7, ...(result.months ? { precision: 0 } : {}) } },
             y: { ticks: { callback: value => money(value) } }
           }
         }
