@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and ETF trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -139,19 +139,22 @@
     .snapshot { display: flex; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid #e5ebf2; border-radius: 9px; }
     .snapshot small { color: var(--muted); }
 
-    #etf-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .etf-layout { display: grid; gap: 20px; }
-    .etf-breakdown { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 20px; }
-    .etf-filter { min-width: 145px; }
+    #investment-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .investment-layout { display: grid; gap: 20px; }
+    .investment-layout > .tracker-toolbar { margin: 0; }
+    .investment-breakdown { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 20px; }
+    .investment-filter { min-width: 145px; }
     .allocation-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
     .allocation-list span { display: flex; justify-content: space-between; gap: 10px; }
     .allocation-list meter { width: 100%; height: 10px; display: block; margin-top: 4px; }
     .allocation-list meter::-webkit-meter-optimum-value { background: var(--teal); }
     .allocation-list meter::-moz-meter-bar { background: var(--teal); }
-    #etf-holdings-body [data-field="description"] { min-width: 150px; }
-    #etf-table table { min-width: 930px; }
-    #holdings-body [data-field="assetClass"] { min-width: 122px; }
-    #etf-history { margin-top: 14px; }
+    #investment-holdings-body [data-field="description"] { min-width: 150px; }
+    #investment-table table { min-width: 1020px; }
+    #investment-fixed-income-table table { min-width: 790px; }
+    [data-field="assetClass"] { min-width: 122px; }
+    .investment-panel-value { font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; }
+    #investment-history { margin-top: 14px; }
     .gain { color: var(--teal); }
     .loss { color: var(--red); }
     .calculator-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
@@ -170,9 +173,9 @@
     .calculator-results-panel table { min-width: 470px; margin-top: 12px; }
     .calculator-table-heading { text-align: left; color: var(--ink); font-weight: 700; letter-spacing: normal; text-transform: none; border-top: 1px solid #e6ecf2; padding: 7px; }
     @media (max-width: 660px) {
-      #etf-metrics, .etf-breakdown { grid-template-columns: 1fr; }
-      .etf-toolbar { align-items: start; }
-      #etf-view .panel-head { flex-wrap: wrap; }
+      #investment-metrics, .investment-breakdown { grid-template-columns: 1fr; }
+      .investment-toolbar { align-items: start; }
+      #investments-view .panel-head { flex-wrap: wrap; }
     }
     @media (max-width: 850px) { .calculator-grid { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 365px) { .calculator-inputs, .calculator-results { grid-template-columns: minmax(0, 1fr); } }
@@ -189,7 +192,7 @@
       <nav class="site-nav" aria-label="Main navigation">
         <button class="active" data-nav="blog">Finance Blog</button>
         <button data-nav="tracker">Net Worth Tracker</button>
-        <button data-nav="etf">ETF Tracker</button>
+        <button data-nav="investments">Investment Tracker</button>
         <button data-nav="calculators">Calculators</button>
       </nav>
     </div>
@@ -266,42 +269,57 @@
       </div>
     </section>
 
-    <section id="etf-view" class="view" aria-labelledby="etf-title">
+    <section id="investments-view" class="view" aria-labelledby="investments-title">
       <header class="hero">
-        <h1 id="etf-title">ETF Tracker</h1>
-        <p class="lede">See the value, allocation and unrealised gain or loss of your ETFs. Choose <strong>ETF</strong> in the Type column of the <a href="#tracker" data-nav="tracker">Net Worth Tracker</a> to show an existing holding here.</p>
+        <h1 id="investments-title">Investment Tracker</h1>
+        <p class="lede">Track stocks, ETFs and fixed income together. Holdings and saved valuations are shared with your <a href="#tracker" data-nav="tracker">Net Worth Tracker</a>.</p>
       </header>
-      <div class="tracker-toolbar etf-toolbar">
-        <div class="field"><label for="etf-valuation-date">Valuation date</label><input id="etf-valuation-date" type="date"></div>
+      <div class="tracker-toolbar investment-toolbar">
+        <div class="field"><label for="investment-valuation-date">Valuation date</label><input id="investment-valuation-date" type="date"></div>
         <div class="button-row">
-          <button id="etf-refresh-market" class="button" type="button">Refresh market data</button>
-          <button id="etf-save-snapshot" class="button secondary" type="button">Save Snapshot</button>
-          <button id="etf-resume-work" class="button secondary hidden" type="button">Return to working figures</button>
+          <button id="investment-refresh-market" class="button" type="button">Refresh market data</button>
+          <button id="investment-save-snapshot" class="button secondary" type="button">Save Snapshot</button>
+          <button id="investment-resume-work" class="button secondary hidden" type="button">Return to working figures</button>
         </div>
       </div>
-      <div id="etf-market-status" class="status" role="status"></div>
-      <div id="etf-metrics" class="metric-grid etf-metrics"></div>
-      <div class="etf-layout">
-        <section class="panel" aria-labelledby="etf-holdings-title">
+      <div id="investment-market-status" class="status" role="status"></div>
+      <div id="investment-metrics" class="metric-grid investment-metrics"></div>
+      <div class="investment-layout">
+        <div class="tracker-toolbar">
+          <p class="small muted">Leave units at zero to watch an investment. Cost basis is optional. Enter what you paid for the units you still own, including purchase fees, in SGD.</p>
+          <div class="field investment-filter"><label for="investment-filter">Show</label><select id="investment-filter"><option value="all">All Investments</option><option value="held">Held</option><option value="watchlist">Watchlist</option></select></div>
+        </div>
+        <section class="panel" aria-labelledby="investment-holdings-title">
           <div class="panel-head">
-            <div><h2 id="etf-holdings-title">Holdings &amp; Watchlist</h2><p id="etf-price-note"></p></div>
-            <div class="field etf-filter"><label for="etf-filter">Show</label><select id="etf-filter"><option value="all">All ETFs</option><option value="held">Held</option><option value="watchlist">Watchlist</option></select></div>
+            <div><h2 id="investment-holdings-title">Stocks &amp; ETFs</h2><p id="investment-price-note"></p></div>
+            <span class="investment-panel-value" id="investment-equities-value"></span>
           </div>
-          <p class="small muted">Leave units at zero to watch a fund. For long holdings, you can enter what you paid for the units you still hold, including purchase fees, in SGD.</p>
-          <div class="table-wrap" id="etf-table"><table><thead><tr><th scope="col">Ticker</th><th scope="col">Description</th><th scope="col">Units</th><th scope="col">Price</th><th scope="col">Currency</th><th scope="col">Cost basis (SGD)</th><th scope="col" class="number">Value (SGD)</th><th scope="col" class="number">Allocation</th><th scope="col" class="number">Unrealised gain/loss</th><th scope="col"><span class="hidden">Actions</span></th></tr></thead><tbody id="etf-holdings-body"></tbody></table></div>
-          <p class="muted small" id="etf-empty">No ETFs to show.</p>
-          <button class="button quiet add-row" data-add="holdings" data-asset-class="etf" aria-label="Add ETF">Add</button>
+          <div class="table-wrap" id="investment-table"><table><thead><tr><th scope="col">Ticker</th><th scope="col">Description</th><th scope="col">Units</th><th scope="col">Price</th><th scope="col">Currency</th><th scope="col">Type</th><th scope="col">Cost basis (SGD)</th><th scope="col" class="number">Value (SGD)</th><th scope="col" class="number">Allocation</th><th scope="col" class="number">Unrealised gain/loss</th><th scope="col" aria-label="Actions"></th></tr></thead><tbody id="investment-holdings-body"></tbody></table></div>
+          <p class="muted small" id="investment-empty">No stocks or ETFs match this view.</p>
+          <button class="button quiet add-row" data-add="holdings" aria-label="Add stock or ETF">Add</button>
         </section>
-        <div class="etf-breakdown">
-          <section class="panel" aria-labelledby="etf-allocation-title">
-            <div class="panel-head"><div><h2 id="etf-allocation-title">Allocation</h2><p>Share of priced ETF holdings by ticker.</p></div></div>
-            <ul class="allocation-list" id="etf-allocation"></ul>
-            <p class="muted small" id="etf-allocation-empty">Enter units and prices to see your allocation.</p>
+        <section class="panel" aria-labelledby="investment-fixed-income-title">
+          <div class="panel-head">
+            <div><h2 id="investment-fixed-income-title">Bonds, T-Bills &amp; SSB</h2><p>Enter units and the price per unit in the holding’s currency.</p></div>
+            <span class="investment-panel-value" id="investment-fixed-income-value"></span>
+          </div>
+          <div class="table-wrap" id="investment-fixed-income-table"><table><thead><tr><th scope="col">Holding</th><th scope="col">Units</th><th scope="col">Unit price</th><th scope="col">Currency</th><th scope="col">Cost basis (SGD)</th><th scope="col" class="number">Value (SGD)</th><th scope="col" class="number">Allocation</th><th scope="col" class="number">Unrealised gain/loss</th><th scope="col" aria-label="Actions"></th></tr></thead><tbody id="investment-bonds-body"></tbody></table></div>
+          <p class="muted small" id="investment-fixed-income-empty">No fixed income holdings match this view.</p>
+          <button class="button quiet add-row" data-add="bonds" aria-label="Add fixed income holding">Add</button>
+        </section>
+        <div class="investment-breakdown">
+          <section class="panel" aria-labelledby="investment-allocation-title">
+            <div class="panel-head"><div><h2 id="investment-allocation-title">Allocation</h2><p>Share of priced investments by holding.</p></div></div>
+            <ul class="allocation-list" id="investment-allocation"></ul>
+            <p class="muted small" id="investment-allocation-empty">Enter units and prices to see your allocation.</p>
           </section>
-          <section class="panel" aria-labelledby="etf-history-title">
-            <div class="panel-head"><div><h2 id="etf-history-title">ETF Portfolio History</h2><p>SGD values from saved snapshots. Deposits, withdrawals and price changes can all affect this balance.</p></div></div>
-            <div class="chart-box"><canvas id="etf-history-chart" aria-label="ETF portfolio value over time in SGD"></canvas><div id="etf-chart-empty" class="empty-chart">Save a snapshot with your ETF holdings to start a history.</div></div>
-            <div class="snapshot-list" id="etf-history"></div>
+          <section class="panel" aria-labelledby="investment-history-title">
+            <div class="panel-head">
+              <div><h2 id="investment-history-title">Investment History</h2><p>SGD values from saved snapshots.</p></div>
+              <div class="field investment-filter"><label for="investment-history-metric">Measure</label><select id="investment-history-metric"><option value="investments">Combined Investments</option><option value="equities">Stocks &amp; ETFs</option><option value="bonds">Fixed Income</option><option value="etfs">ETFs Only</option></select></div>
+            </div>
+            <div class="chart-box"><canvas id="investment-history-chart" aria-label="Investment value over time in SGD"></canvas><div id="investment-chart-empty" class="empty-chart">Save a snapshot to start an investment history.</div></div>
+            <div class="snapshot-list" id="investment-history"></div>
           </section>
         </div>
       </div>
@@ -430,6 +448,15 @@ const BLOG_POSTS = [];
       if (/\b(cash|bank|savings|deposit)\b/.test(text)) return "cash";
       return "other";
     }
+    function migrateBondAssets(book) {
+      if (!Array.isArray(book.assets)) return;
+      if (!Array.isArray(book.bonds)) book.bonds = [];
+      book.assets = book.assets.filter(row => {
+        if (assetCategory(row) !== "bond") return true;
+        book.bonds.push({ id: row.id || id(), label: row.label || row.type, quantity: number(row.amount), price: 1, currency: row.currency });
+        return false;
+      });
+    }
     const defaultTracker = () => ({
       valuationDate: todayISO(),
       fx: { SGD: 1, USD: 1.34, EUR: 1.46, GBP: 1.70 },
@@ -448,13 +475,10 @@ const BLOG_POSTS = [];
       result.fxQuotes = { ...saved.fxQuotes };
       if (!Array.isArray(result.bonds)) result.bonds = [];
       if (!result.balances || typeof result.balances !== "object") result.balances = {};
+      migrateBondAssets(result);
       if (!saved.balances) {
         result.assets = result.assets.filter(row => {
           const category = assetCategory(row);
-          if (category === "bond") {
-            result.bonds.push({id: row.id, label: row.label || row.type, quantity: number(row.amount), price: 1, currency: row.currency});
-            return false;
-          }
           const label = String(row.label || "").trim().toLowerCase();
           const generic = ["", "cash", "cash & bank accounts", "srs", "srs cash", "cpf oa", "cpf sa", "cpf ma", "cpf ra", "cpf retirement account", "property", "property value", "emergency fund"].includes(label);
           if (generic && row.currency === "SGD" && (Object.hasOwn(balanceLabels, category) || Object.hasOwn(accountTypes, category))) {
@@ -466,7 +490,10 @@ const BLOG_POSTS = [];
       }
       migrateAccounts(result);
       for (const snapshot of result.snapshots) {
-        if (snapshot.positions) migrateAccounts(snapshot.positions);
+        if (snapshot.positions) {
+          migrateAccounts(snapshot.positions);
+          migrateBondAssets(snapshot.positions);
+        }
       }
       return result;
     }
@@ -479,29 +506,39 @@ const BLOG_POSTS = [];
     function sgdValue(row, book) { return number(row.amount) * fxRate(row.currency, book); }
     function holdingValue(row, book) { return number(row.quantity) * number(row.price) * fxRate(row.currency, book); }
     const isETF = row => row.assetClass === "etf";
-    const etfMoney = new Intl.NumberFormat("en-SG", { style: "currency", currency: "SGD" });
-    const signedETFMoney = new Intl.NumberFormat("en-SG", { style: "currency", currency: "SGD", signDisplay: "exceptZero" });
-    const etfPercent = new Intl.NumberFormat("en-SG", { style: "percent", maximumFractionDigits: 1 });
-    function etfPositions(book) {
-      return (book?.holdings || []).filter(isETF).map(row => {
+    const sgdMoney = new Intl.NumberFormat("en-SG", { style: "currency", currency: "SGD" });
+    const signedSGDMoney = new Intl.NumberFormat("en-SG", { style: "currency", currency: "SGD", signDisplay: "exceptZero" });
+    const investmentPercent = new Intl.NumberFormat("en-SG", { style: "percent", maximumFractionDigits: 1 });
+    function investmentPositions(book, metric = "investments") {
+      const equities = metric === "bonds" ? [] : book?.holdings || [];
+      const bonds = ["investments", "bonds"].includes(metric) ? book?.bonds || [] : [];
+      const position = (row, section) => {
         const units = number(row.quantity);
         const value = units !== 0 && positive(number(row.price)) ? holdingValue(row, book) : null;
         const cost = units > 0 && Number.isFinite(row.costBasisSgd) && row.costBasisSgd >= 0 ? row.costBasisSgd : null;
         const gain = value != null && cost != null ? value - cost : null;
-        return { row, units, value, cost, gain };
-      });
+        return { row, section, units, value, cost, gain };
+      };
+      const listed = metric === "etfs" ? equities.filter(isETF) : equities;
+      return [...listed.map(row => position(row, "holdings")), ...bonds.map(row => position(row, "bonds"))];
     }
-    function etfHistoryValue(snapshot) {
-      if (!Array.isArray(snapshot.positions?.holdings)) return null;
-      if (!snapshot.etfTracked && !snapshot.positions.holdings.some(isETF)) return null;
-      const held = etfPositions(snapshot.positions).filter(position => position.units !== 0);
-      if (held.some(position => position.value == null)) return null;
-      return held.reduce((sum, position) => sum + position.value, 0);
+    function investmentSnapshotValue(snapshot, metric) {
+      const book = snapshot.positions;
+      if ((metric !== "bonds" && !Array.isArray(book?.holdings))
+        || (["investments", "bonds"].includes(metric) && !Array.isArray(book?.bonds))) {
+        return { value: null, note: "No investment breakdown" };
+      }
+      if (metric === "etfs" && !snapshot.etfTracked && !book.holdings.some(isETF)) {
+        return { value: null, note: "ETF classification unavailable" };
+      }
+      const held = investmentPositions(book, metric).filter(position => position.units !== 0);
+      if (held.some(position => position.value == null)) return { value: null, note: "Missing prices" };
+      return { value: held.reduce((sum, position) => sum + position.value, 0) };
     }
     function investmentTotals(book) {
       const sumHoldings = rows => rows.reduce((sum, row) => sum + holdingValue(row, book), 0);
-      const equities = sumHoldings(book.holdings);
-      const bonds = sumHoldings(book.bonds);
+      const equities = sumHoldings(book.holdings || []);
+      const bonds = sumHoldings(book.bonds || []);
       return { equities, bonds, investments: equities + bonds };
     }
     function historyValue(snapshot, metric) {
@@ -532,25 +569,36 @@ const BLOG_POSTS = [];
     }
     const currencyOptions = selected => CURRENCIES.map(currency => `<option value="${currency}" ${currency === selected ? "selected" : ""}>${currency}</option>`).join("");
     const holdingTypes = { stock: "Stock", etf: "ETF" };
-    function holdingRow(row, book, date, forETF = false) {
-      const name = escapeHTML(row.ticker || row.description || "holding");
-      const quotedValue = forETF ? "—" : money(holdingValue(row, book));
+    function holdingName(row, section) {
+      return section === "bonds" ? row.label || "fixed income holding" : row.ticker || row.description || "holding";
+    }
+    function holdingRow(row, book, date, section = "holdings", showInvestmentDetails = false) {
+      const name = escapeHTML(holdingName(row, section));
+      const fixedIncome = section === "bonds";
+      const primary = fixedIncome
+        ? `<td><input aria-label="Holding name for ${name}" data-field="label" value="${escapeHTML(row.label)}" placeholder="Holding name"></td>`
+        : `<td><input aria-label="Ticker for ${name}" data-field="ticker" value="${escapeHTML(row.ticker)}" placeholder="Ticker"></td>
+           <td><input aria-label="Description for ${name}" data-field="description" value="${escapeHTML(row.description)}" placeholder="Description"></td>`;
+      const quotedValue = showInvestmentDetails ? "—" : money(holdingValue(row, book));
       const editableCost = Number.isFinite(row.costBasisSgd) ? row.costBasisSgd : "";
-      const classification = forETF
-        ? `<td><input aria-label="Cost basis in SGD for ${name}" data-field="costBasisSgd" type="number" min="0" step="0.01" value="${editableCost}" placeholder="Optional"></td>`
+      const classification = fixedIncome ? ""
         : `<td><select aria-label="Type for ${name}" data-field="assetClass"><option value="">Unclassified</option>${Object.entries(holdingTypes).map(([type, label]) => `<option value="${type}" ${row.assetClass === type ? "selected" : ""}>${label}</option>`).join("")}</select></td>`;
-      const etfFigures = forETF
-        ? `<td class="number etf-weight">—</td><td class="number"><span class="etf-gain">—</span><br><span class="small muted etf-gain-percent"></span></td>` : "";
-      return `<tr data-row="holdings" data-id="${escapeHTML(row.id)}">
-        <td><input aria-label="Ticker for ${name}" data-field="ticker" value="${escapeHTML(row.ticker)}" placeholder="Ticker"></td>
-        <td><input aria-label="Description for ${name}" data-field="description" value="${escapeHTML(row.description)}" placeholder="Description"></td>
+      const cost = showInvestmentDetails
+        ? `<td><input aria-label="Cost basis in SGD for ${name}" data-field="costBasisSgd" type="number" min="0" step="0.01" value="${editableCost}" placeholder="Optional"></td>` : "";
+      const figures = showInvestmentDetails
+        ? `<td class="number investment-weight">—</td><td class="number"><span class="investment-gain">—</span><br><span class="small muted investment-gain-percent"></span></td>` : "";
+      const quoteDate = fixedIncome
+        ? (showInvestmentDetails ? '<br><span class="quote-date small muted"></span>' : "")
+        : `<br><span class="quote-date small muted">${priceLabel(row, date)}</span>`;
+      return `<tr data-row="${section}" data-id="${escapeHTML(row.id)}">
+        ${primary}
         <td><input aria-label="Units for ${name}" data-field="quantity" type="number" step="any" value="${number(row.quantity)}"></td>
-        <td><input aria-label="Price for ${name}" data-field="price" type="number" step="any" value="${number(row.price)}"></td>
+        <td><input aria-label="${fixedIncome ? "Unit price" : "Price"} for ${name}" data-field="price" type="number" step="any" value="${number(row.price)}"></td>
         <td><select aria-label="Currency for ${name}" data-field="currency">${currencyOptions(row.currency)}</select></td>
-        ${classification}
-        <td class="number"><span class="holding-value">${quotedValue}</span><br><span class="quote-date small muted">${priceLabel(row, date)}</span></td>
-        ${etfFigures}
-        <td><button class="button danger tiny" data-remove="holdings" aria-label="Remove ${name}">×</button></td>
+        ${classification}${cost}
+        <td class="number"><span class="holding-value">${quotedValue}</span>${quoteDate}</td>
+        ${figures}
+        <td><button class="button danger tiny" data-remove="${section}" aria-label="Remove ${name}">×</button></td>
       </tr>`;
     }
     function renderMetrics(summary) {
@@ -577,34 +625,40 @@ const BLOG_POSTS = [];
       const disabled = Boolean(selectedSnapshot || marketRequest);
       $("#refresh-market").disabled = disabled;
       $("#save-snapshot").disabled = disabled;
-      $("#etf-refresh-market").disabled = disabled;
-      $("#etf-save-snapshot").disabled = disabled;
+      $("#investment-refresh-market").disabled = disabled;
+      $("#investment-save-snapshot").disabled = disabled;
       if (selectedSnapshot) {
         setMarketStatus(selectedSnapshot.positions ? "Viewing saved balances, prices and exchange rates for " + dateLabel(selectedSnapshot.date) + "." : "This older snapshot contains only total net worth. No breakdown was recorded.");
       } else {
         setMarketStatus(marketFeedback || "Change the valuation date to load market data. Refresh market data checks for newer values.");
       }
     }
-    function renderETFTracker() {
+    function renderInvestmentTracker() {
       const book = selectedSnapshot ? selectedSnapshot.positions : tracker;
       const date = selectedSnapshot?.date || tracker.valuationDate;
-      const filter = $("#etf-filter").value;
-      const rows = etfPositions(book).filter(position => filter === "all" || (filter === "held" ? position.units !== 0 : position.units === 0));
-      $("#etf-valuation-date").value = date;
-      $("#etf-resume-work").classList.toggle("hidden", !selectedSnapshot);
-      $("#etf-price-note").textContent = DATA_PROXY_URL
+      const filter = $("#investment-filter").value;
+      $("#investment-valuation-date").value = date;
+      $("#investment-resume-work").classList.toggle("hidden", !selectedSnapshot);
+      $("#investment-price-note").textContent = DATA_PROXY_URL
         ? "Closing prices and exchange rates are shared with the Net Worth Tracker."
         : "Enter prices in their trading currency. Both trackers use the same exchange rates.";
-      $("#etf-table").classList.toggle("hidden", !rows.length);
-      $("#etf-empty").classList.toggle("hidden", Boolean(rows.length));
-      $("#etf-empty").textContent = selectedSnapshot ? "No ETFs match this filter in the saved snapshot." : "No ETFs match this filter.";
-      $("#etf-holdings-body").innerHTML = rows.map(({ row }) => holdingRow(row, book, date, true)).join("");
-      $$("#etf-holdings-body input, #etf-holdings-body select, #etf-holdings-body button, #etf-view [data-add]").forEach(control => control.disabled = Boolean(selectedSnapshot));
-      renderETFValues(book, date);
-      renderETFHistory();
+      const positions = investmentPositions(book);
+      for (const [section, table, message, body] of [
+        ["holdings", "#investment-table", "#investment-empty", "#investment-holdings-body"],
+        ["bonds", "#investment-fixed-income-table", "#investment-fixed-income-empty", "#investment-bonds-body"]
+      ]) {
+        const rows = positions.filter(position => position.section === section
+          && (filter === "all" || (position.units !== 0) === (filter === "held")));
+        $(table).classList.toggle("hidden", !rows.length);
+        $(message).classList.toggle("hidden", Boolean(rows.length));
+        $(body).innerHTML = rows.map(({ row }) => holdingRow(row, book, date, section, true)).join("");
+      }
+      $$("#investments-view tbody input, #investments-view tbody select, #investments-view tbody button, #investments-view [data-add]").forEach(control => control.disabled = Boolean(selectedSnapshot));
+      renderInvestmentValues(book, date);
+      renderInvestmentHistory();
     }
-    function renderETFValues(book, date) {
-      const positions = etfPositions(book);
+    function renderInvestmentValues(book, date) {
+      const positions = investmentPositions(book);
       const held = positions.filter(position => position.units !== 0);
       const priced = held.filter(position => position.value != null);
       const withCosts = held.filter(position => position.cost != null);
@@ -616,42 +670,52 @@ const BLOG_POSTS = [];
       const matchedCost = withGains.reduce((sum, position) => sum + position.cost, 0);
       const missing = held.length - priced.length;
       const gainClass = amount => amount > 0 ? "gain" : amount < 0 ? "loss" : "";
-      const gainPercent = (amount, basis) => basis > 0 ? etfPercent.format(amount / basis) : "";
+      const gainPercent = (amount, basis) => basis > 0 ? investmentPercent.format(amount / basis) : "";
       const help = missing ? `${missing} held ${missing === 1 ? "position needs a price" : "positions need prices"}` : `${held.length} held ${held.length === 1 ? "position" : "positions"}`;
       const cards = [
-        ["ETF Value (SGD)", !book || (held.length && !priced.length) ? "—" : etfMoney.format(value), help, "", "net"],
-        ["Recorded Cost (SGD)", withCosts.length ? etfMoney.format(cost) : "—", `${withCosts.length} of ${held.length} held positions with a cost basis`],
-        ["Unrealised Gain/Loss", withGains.length ? signedETFMoney.format(gain) : "—",
+        ["Total Investments (SGD)", !book || (held.length && !priced.length) ? "—" : sgdMoney.format(value), help, "", "net"],
+        ["Recorded Cost (SGD)", withCosts.length ? sgdMoney.format(cost) : "—", `${withCosts.length} of ${held.length} held positions with a cost basis`],
+        ["Unrealised Gain/Loss", withGains.length ? signedSGDMoney.format(gain) : "—",
           withGains.length ? [gainPercent(gain, matchedCost), `${withGains.length} of ${held.length} held positions`].filter(Boolean).join(" · ") : "Enter a price and cost basis to see gain or loss",
           gainClass(gain)]
       ];
-      $("#etf-metrics").innerHTML = cards.map(([label, amount, caption, tone = "", card = ""]) =>
+      $("#investment-metrics").innerHTML = cards.map(([label, amount, caption, tone = "", card = ""]) =>
         `<div class="metric ${card}"><span>${label}</span><strong class="${tone}">${amount}</strong><small>${caption}</small></div>`
       ).join("");
+      for (const [section, selector] of [["holdings", "#investment-equities-value"], ["bonds", "#investment-fixed-income-value"]]) {
+        const pricedInSection = priced.filter(position => position.section === section);
+        const hasMissing = held.some(position => position.section === section && position.value == null);
+        const groupValue = pricedInSection.reduce((sum, position) => sum + position.value, 0);
+        $(selector).textContent = !book || (hasMissing && !pricedInSection.length) ? "—" : sgdMoney.format(groupValue);
+      }
 
-      const byId = new Map(positions.map(position => [position.row.id, position]));
-      for (const entry of $$("#etf-holdings-body tr")) {
-        const position = byId.get(entry.dataset.id);
+      const byId = new Map(positions.map(position => [`${position.section}:${position.row.id}`, position]));
+      for (const entry of $$("#investments-view tbody tr[data-row]")) {
+        const position = byId.get(`${entry.dataset.row}:${entry.dataset.id}`);
         const priceInput = $('[data-field="price"]', entry);
         if (priceInput !== document.activeElement) priceInput.value = number(position.row.price);
-        $(".holding-value", entry).textContent = position.value == null ? "—" : etfMoney.format(position.value);
-        $(".quote-date", entry).textContent = position.units !== 0 && position.value == null ? "Price unavailable" : priceLabel(position.row, date);
-        $(".etf-weight", entry).textContent = exposure && position.value != null ? etfPercent.format(Math.abs(position.value) / exposure) : "—";
-        const gainAmount = $(".etf-gain", entry);
-        gainAmount.textContent = position.gain == null ? "—" : signedETFMoney.format(position.gain);
-        gainAmount.className = `etf-gain ${gainClass(position.gain)}`;
-        $(".etf-gain-percent", entry).textContent = position.gain == null ? "" : gainPercent(position.gain, position.cost);
+        $(".holding-value", entry).textContent = position.value == null ? "—" : sgdMoney.format(position.value);
+        $(".quote-date", entry).textContent = position.units !== 0 && position.value == null
+          ? "Price unavailable" : position.section === "holdings" ? priceLabel(position.row, date) : "";
+        $(".investment-weight", entry).textContent = exposure && position.value != null ? investmentPercent.format(Math.abs(position.value) / exposure) : "—";
+        const gainAmount = $(".investment-gain", entry);
+        gainAmount.textContent = position.gain == null ? "—" : signedSGDMoney.format(position.gain);
+        gainAmount.className = `investment-gain ${gainClass(position.gain)}`;
+        $(".investment-gain-percent", entry).textContent = position.gain == null ? "" : gainPercent(position.gain, position.cost);
       }
       const allocation = new Map();
-      for (const { row, value: amount } of priced) {
-        const name = row.ticker?.trim().toUpperCase() || row.description || "Unnamed ETF";
-        allocation.set(name, (allocation.get(name) || 0) + Math.abs(amount));
+      for (const { row, section, value: amount } of priced) {
+        const name = String(holdingName(row, section)).trim();
+        const key = `${section}:${name.toUpperCase()}`;
+        const group = allocation.get(key) || { name, exposure: 0 };
+        group.exposure += Math.abs(amount);
+        allocation.set(key, group);
       }
-      $("#etf-allocation").innerHTML = exposure ? [...allocation].sort((a, b) => b[1] - a[1]).map(([name, amount]) => {
-        const weight = amount / exposure;
-        return `<li><span><strong>${escapeHTML(name)}</strong><span>${etfPercent.format(weight)}</span></span><meter min="0" max="1" value="${weight}" aria-hidden="true"></meter></li>`;
+      $("#investment-allocation").innerHTML = exposure ? [...allocation.values()].sort((a, b) => b.exposure - a.exposure).map(group => {
+        const weight = group.exposure / exposure;
+        return `<li><span><strong>${escapeHTML(group.name)}</strong><span>${investmentPercent.format(weight)}</span></span><meter min="0" max="1" value="${weight}" aria-hidden="true"></meter></li>`;
       }).join("") : "";
-      $("#etf-allocation-empty").classList.toggle("hidden", Boolean(exposure));
+      $("#investment-allocation-empty").classList.toggle("hidden", Boolean(exposure));
     }
     function renderTracker() {
       const book = selectedSnapshot?.positions || tracker;
@@ -679,7 +743,7 @@ const BLOG_POSTS = [];
         `<label>${label}<input data-balance="${key}" type="number" min="0" step="any" value="${number(book.balances[key])}"></label>`
       ).join("");
       $("#legacy-assets").classList.toggle("hidden", !book.assets.length);
-      $("#bonds-body").innerHTML = book.bonds.map(row => `<tr data-row="bonds" data-id="${escapeHTML(row.id)}"><td><input aria-label="Bond name" data-field="label" value="${escapeHTML(row.label)}" placeholder="Holding name"></td><td><input aria-label="Bond units" data-field="quantity" type="number" step="any" value="${number(row.quantity)}"></td><td><input aria-label="Bond unit price" data-field="price" type="number" step="any" value="${number(row.price)}"></td><td><select aria-label="Bond currency" data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(holdingValue(row, book))}</td><td><button class="button danger tiny" data-remove="bonds" aria-label="Remove bond holding">×</button></td></tr>`).join("");
+      $("#bonds-body").innerHTML = (book.bonds || []).map(row => holdingRow(row, book, selectedSnapshot?.date || tracker.valuationDate, "bonds")).join("");
       $("#holdings-body").innerHTML = book.holdings.map(row => holdingRow(row, book, selectedSnapshot?.date || tracker.valuationDate)).join("");
       $("#assets-body").innerHTML = book.assets.map(row => `<tr data-row="assets" data-id="${escapeHTML(row.id)}"><td><input data-field="label" value="${escapeHTML(row.label)}" placeholder="Item"></td><td><input data-field="type" value="${escapeHTML(row.type)}" placeholder="Type"></td><td><input data-field="amount" type="number" step="any" value="${number(row.amount)}"></td><td><select data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(sgdValue(row, book))}</td><td><button class="button danger tiny" data-remove="assets" aria-label="Remove asset">×</button></td></tr>`).join("");
       $("#liabilities-body").innerHTML = book.liabilities.map(row => `<tr data-row="liabilities" data-id="${escapeHTML(row.id)}"><td><input data-field="label" value="${escapeHTML(row.label)}" placeholder="Loan, card, mortgage…"></td><td><input data-field="amount" type="number" step="any" value="${number(row.amount)}"></td><td><select data-field="currency">${currencyOptions(row.currency)}</select></td><td class="number">${money(sgdValue(row, book))}</td><td><button class="button danger tiny" data-remove="liabilities" aria-label="Remove liability">×</button></td></tr>`).join("");
@@ -687,7 +751,7 @@ const BLOG_POSTS = [];
       $$("#position-panels input, #position-panels select, #position-panels button, #fx-grid input").forEach(control => control.disabled = Boolean(selectedSnapshot));
       renderSnapshots();
       if ($("#tracker-view").classList.contains("active")) renderHistory();
-      if ($("#etf-view").classList.contains("active")) renderETFTracker();
+      if ($("#investments-view").classList.contains("active")) renderInvestmentTracker();
     }
     function renderSnapshots() {
       const snapshots = [...tracker.snapshots].sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -697,19 +761,15 @@ const BLOG_POSTS = [];
         return `<button class="snapshot" data-snapshot="${escapeHTML(row.date)}"><div><strong>${dateLabel(row.date)}</strong><br><small>${row.positions ? "Saved breakdown" : "Total only"}</small></div><strong>${value == null ? "—" : money(value)}</strong></button>`;
       }).join("") : `<div class="muted small">No snapshots yet. Save one after updating your figures.</div>`;
     }
-    function addTrackerRow(section, assetClass) {
+    function addTrackerRow(section, fromInvestments) {
       if (selectedSnapshot) return;
-      if (section === "bonds") {
-        tracker.bonds.push({id: id(), label: "", quantity: 0, price: 1, currency: "SGD"});
-        saveTracker(); renderTracker(); return;
-      }
-      const row = section === "holdings" ? { id: id(), ticker: "", description: "", quantity: 0, price: 0, currency: "USD", priceDate: "" } : section === "assets" ? { id: id(), label: "", type: "Cash", amount: 0, currency: "SGD" } : { id: id(), label: "", amount: 0, currency: "SGD" };
-      if (section === "holdings" && assetClass === "etf") {
-        row.assetClass = "etf";
-        $("#etf-filter").value = "all";
-      }
+      const row = { id: id(), currency: "SGD" };
+      if (section === "holdings") Object.assign(row, { ticker: "", description: "", quantity: 0, price: 0, currency: "USD", priceDate: "" });
+      else if (section === "bonds") Object.assign(row, { label: "", quantity: 0, price: 1 });
+      else Object.assign(row, { label: "", amount: 0, ...(section === "assets" ? { type: "Cash" } : {}) });
+      if (fromInvestments) $("#investment-filter").value = "all";
       tracker[section].push(row); saveTracker(); renderTracker();
-      if (row.assetClass === "etf") $(`#etf-holdings-body [data-id="${row.id}"] [data-field="ticker"]`)?.focus();
+      if (fromInvestments) $(`#investments-view [data-id="${row.id}"] input`)?.focus();
     }
     function updateTrackerRow(section, rowId, field, value, input) {
       if (selectedSnapshot) return;
@@ -727,29 +787,29 @@ const BLOG_POSTS = [];
         row[field] = ["quantity", "price", "amount"].includes(field) ? number(value) : value;
       }
       saveTracker();
-      const entry = input?.closest("#etf-table tr");
-      const filter = $("#etf-filter").value;
+      const entry = input?.closest("#investments-view tr");
+      const filter = $("#investment-filter").value;
       if (!entry || (filter !== "all" && (number(row.quantity) !== 0) !== (filter === "held"))) {
         renderTracker();
         return;
       }
       input.value = row[field] ?? "";
-      if (field === "ticker" || field === "description") {
-        const name = row.ticker || row.description || "holding";
+      if (["ticker", "description", "label"].includes(field)) {
+        const name = holdingName(row, section);
         for (const control of $$("[data-field]", entry)) {
           const label = control.getAttribute("aria-label").split(" for ")[0];
           control.setAttribute("aria-label", `${label} for ${name}`);
         }
         $("[data-remove]", entry).setAttribute("aria-label", `Remove ${name}`);
       }
-      renderETFValues(tracker, tracker.valuationDate);
+      renderInvestmentValues(tracker, tracker.valuationDate);
     }
     function removeTrackerRow(section, rowId) {
       if (selectedSnapshot) return;
       tracker[section] = tracker[section].filter(item => item.id !== rowId); saveTracker(); renderTracker();
     }
     function setMarketStatus(message, isError = false) {
-      for (const status of $$("#market-status, #etf-market-status")) {
+      for (const status of $$("#market-status, #investment-market-status")) {
         status.textContent = message;
         status.style.color = isError ? "var(--red)" : "";
       }
@@ -837,14 +897,15 @@ const BLOG_POSTS = [];
       for (const entry of $$("#bonds-body tr, #assets-body tr, #liabilities-body tr")) {
         const section = entry.dataset.row;
         const row = tracker[section].find(item => item.id === entry.dataset.id);
-        $(".number", entry).textContent = money(section === "bonds" ? holdingValue(row, tracker) : sgdValue(row, tracker));
+        if (section === "bonds") $(".holding-value", entry).textContent = money(holdingValue(row, tracker));
+        else $(".number", entry).textContent = money(sgdValue(row, tracker));
       }
       for (const currency of FX_CURRENCIES) {
         const input = $(`#fx-${currency}`);
         if (input !== document.activeElement) input.value = tracker.fx[currency];
         $(".fx-date", input.closest(".fx-box")).textContent = fxLabel(tracker, currency, tracker.valuationDate);
       }
-      if ($("#etf-view").classList.contains("active")) renderETFValues(tracker, tracker.valuationDate);
+      if ($("#investments-view").classList.contains("active")) renderInvestmentValues(tracker, tracker.valuationDate);
     }
     async function refreshMarketData(force = false) {
       if (selectedSnapshot) return;
@@ -949,13 +1010,19 @@ const BLOG_POSTS = [];
       renderValueChart(canvas, $("#chart-empty"), data, data.map(row => historyValue(row, metric)), label,
         data.length ? "No saved breakdowns for this measure yet." : "Save your first snapshot to begin a history.", renderHistory);
     }
-    function renderETFHistory() {
-      const data = tracker.snapshots.filter(row => row.etfTracked || row.positions?.holdings?.some(isETF))
-        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-      const values = data.map(etfHistoryValue);
-      $("#etf-history").innerHTML = data.map((row, index) => `<button class="snapshot" data-snapshot="${escapeHTML(row.date)}" aria-pressed="${selectedSnapshot?.date === row.date}"><strong>${dateLabel(row.date)}</strong><span>${values[index] == null ? "Missing ETF prices" : etfMoney.format(values[index])}</span></button>`).reverse().join("");
-      renderValueChart($("#etf-history-chart"), $("#etf-chart-empty"), data, values, "ETF Value",
-        data.length ? "The saved ETF holdings need prices before they can be charted." : "Save a snapshot with your ETF holdings to start a history.", renderETFHistory);
+    function renderInvestmentHistory() {
+      const measure = $("#investment-history-metric");
+      const label = measure.selectedOptions[0].textContent;
+      const data = [...tracker.snapshots].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const results = data.map(row => investmentSnapshotValue(row, measure.value));
+      $("#investment-history").innerHTML = data.map((row, index) => {
+        const { value, note } = results[index];
+        return `<button class="snapshot" data-snapshot="${escapeHTML(row.date)}" aria-pressed="${selectedSnapshot?.date === row.date}"><strong>${dateLabel(row.date)}</strong><span>${value == null ? note : sgdMoney.format(value)}</span></button>`;
+      }).reverse().join("");
+      const canvas = $("#investment-history-chart");
+      canvas.setAttribute("aria-label", label + " history in SGD");
+      renderValueChart(canvas, $("#investment-chart-empty"), data, results.map(result => result.value), label,
+        data.length ? "No saved values are available for this measure." : "Save a snapshot to start an investment history.", renderInvestmentHistory);
     }
     function renderValueChart(canvas, empty, data, values, label, emptyMessage, rerender) {
       const hasValues = values.some(value => value != null);
@@ -1151,8 +1218,8 @@ const BLOG_POSTS = [];
       const standardAt = month => standard.points[Math.min(month, standard.payoff)];
       return {
         cards: [
-          ["Monthly repayment", etfMoney.format(payment), extra > 0 ? `${etfMoney.format(payment + extra)} with extra payment` : "Scheduled principal and interest"],
-          ["Total interest", etfMoney.format(scenario.totalInterest), extra > 0 ? `${etfMoney.format(standard.totalInterest - scenario.totalInterest)} saved` : "Over the original term"],
+          ["Monthly repayment", sgdMoney.format(payment), extra > 0 ? `${sgdMoney.format(payment + extra)} with extra payment` : "Scheduled principal and interest"],
+          ["Total interest", sgdMoney.format(scenario.totalInterest), extra > 0 ? `${sgdMoney.format(standard.totalInterest - scenario.totalInterest)} saved` : "Over the original term"],
           ["Final payment", paidIn, firstPayment ? `After ${yearsAndMonths(scenario.payoff)}` : "Time from the start of the loan"],
           ["Time saved", extra > 0 ? yearsAndMonths(Math.max(0, standard.payoff - scenario.payoff)) : "—", extra > 0 ? "Compared with the original schedule" : "Add an extra monthly payment to compare"]
         ],
@@ -1345,11 +1412,12 @@ const BLOG_POSTS = [];
     }
 
     function switchView(view) {
+      if (view === "etf") view = "investments";
       if (!document.getElementById(view + "-view")?.classList.contains("view")) view = "blog";
       $$(".view").forEach(section => section.classList.toggle("active", section.id === `${view}-view`));
       $$("[data-nav]").forEach(button => button.classList.toggle("active", button.dataset.nav === view));
       if (view === "tracker") renderTracker();
-      if (view === "etf") renderETFTracker();
+      if (view === "investments") renderInvestmentTracker();
       if (view === "calculators") showCalculator(activeCalculator);
       if (view === "blog") { closeArticle(); renderBlog(); }
       history.replaceState(null, "", `#${view}`);
@@ -1362,7 +1430,7 @@ const BLOG_POSTS = [];
         if (event.target.id === "back-to-blog") { closeArticle(); return; }
         const snapshot = event.target.closest("[data-snapshot]");
         if (snapshot) { selectValuation(snapshot.dataset.snapshot); return; }
-        if (["resume-work", "etf-resume-work"].includes(event.target.id)) { selectedSnapshot = null; renderTracker(); return; }
+        if (["resume-work", "investment-resume-work"].includes(event.target.id)) { selectedSnapshot = null; renderTracker(); return; }
         const addAccount = event.target.closest("[data-add-account]");
         if (addAccount && !selectedSnapshot) {
           const type = addAccount.dataset.addAccount;
@@ -1376,16 +1444,17 @@ const BLOG_POSTS = [];
         if (removeAccount && !selectedSnapshot) {
           removeTrackerRow("accounts", removeAccount.closest("[data-account-id]").dataset.accountId); return;
         }
-        const add = event.target.closest("[data-add]"); if (add) { addTrackerRow(add.dataset.add, add.dataset.assetClass); return; }
+        const add = event.target.closest("[data-add]"); if (add) { addTrackerRow(add.dataset.add, Boolean(add.closest("#investments-view"))); return; }
         const remove = event.target.closest("[data-remove]"); if (remove) { const row = remove.closest("tr"); removeTrackerRow(remove.dataset.remove, row.dataset.id); return; }
-        if (["refresh-market", "etf-refresh-market"].includes(event.target.id)) { refreshMarketData(true); return; }
+        if (["refresh-market", "investment-refresh-market"].includes(event.target.id)) { refreshMarketData(true); return; }
         if (event.target.id === "export-backup") { exportBackup(); return; }
         if (event.target.id === "import-backup") { $("#backup-file").click(); return; }
-        if (["save-snapshot", "etf-save-snapshot"].includes(event.target.id)) { saveSnapshot(); return; }
+        if (["save-snapshot", "investment-save-snapshot"].includes(event.target.id)) { saveSnapshot(); return; }
       });
       document.addEventListener("change", event => {
-        if (["valuation-date", "etf-valuation-date"].includes(event.target.id)) { selectValuation(event.target.value || todayISO()); return; }
-        if (event.target.id === "etf-filter") { renderETFTracker(); return; }
+        if (["valuation-date", "investment-valuation-date"].includes(event.target.id)) { selectValuation(event.target.value || todayISO()); return; }
+        if (event.target.id === "investment-filter") { renderInvestmentTracker(); return; }
+        if (event.target.id === "investment-history-metric") { renderInvestmentHistory(); return; }
         if (event.target.id === "history-metric") { renderSnapshots(); renderHistory(); return; }
         if (event.target.matches("[data-account-field]") && !selectedSnapshot) {
           const entry = event.target.closest("[data-account-id]");
