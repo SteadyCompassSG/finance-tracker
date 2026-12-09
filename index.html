@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-fqCSDj3ZH71JYTn428LRdq7BHwBkWruotNfCSHy8C+0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-YGeH4pTm30p0xTKF62tFqbN2d2NNwjM7vfmm7a9dpfQ='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -1326,9 +1326,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       }
       return { points, totalInterest, payoff: points.length - 1, payments };
     }
-    function calculateMortgage({ principal, interest, months, extra, firstPayment, prepayments }) {
+    function calculateMortgage({ principal, interest, months, monthlyPayment, firstPayment, prepayments }) {
       const rate = interest / 1200;
-      const payment = rate ? principal * rate / -Math.expm1(-months * Math.log1p(rate)) : principal / months;
+      const scheduledPayment = rate ? principal * rate / -Math.expm1(-months * Math.log1p(rate)) : principal / months;
+      const scheduledToCents = Math.round(scheduledPayment * 100) / 100;
+      if (monthlyPayment !== null && monthlyPayment < scheduledToCents) {
+        return { error: `Enter a monthly payment of at least ${sgdMoney.format(scheduledPayment)}, the scheduled repayment.` };
+      }
+      const extra = monthlyPayment > scheduledToCents ? monthlyPayment - scheduledPayment : 0;
       const standard = mortgageSchedule(principal, rate, months);
       const hasExtras = extra > 0 || prepayments.length > 0;
       const scenario = hasExtras ? mortgageSchedule(principal, rate, months, extra, prepayments) : standard;
@@ -1350,7 +1355,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const standardAt = month => standard.points[Math.min(month, standard.payoff)];
       return {
         cards: [
-          ["Monthly repayment", sgdMoney.format(payment), extra > 0 ? `${sgdMoney.format(payment + extra)} with extra payment` : "Scheduled principal and interest"],
+          ["Scheduled monthly repayment", sgdMoney.format(scheduledPayment), monthlyPayment === null ? "Scheduled principal and interest" : `${sgdMoney.format(monthlyPayment)} actual monthly payment`],
           ["Total interest", sgdMoney.format(scenario.totalInterest), hasExtras ? `${sgdMoney.format(Math.max(0, standard.totalInterest - scenario.totalInterest))} saved` : "Over the original term"],
           ["Final payment", paidIn, firstPayment ? `After ${yearsAndMonths(scenario.payoff)}` : "Time from the start of the loan"],
           ["Time saved", hasExtras ? yearsAndMonths(standard.payoff - scenario.payoff) : "—", hasExtras ? "Compared with the original schedule" : "Add an extra payment to compare"]
@@ -1405,12 +1410,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       mortgage: {
         title: "Mortgage Calculator",
         description: "Estimate monthly repayments and compare what happens when you pay extra towards the loan.",
-        assumptions: "The scheduled repayment stays the same after a prepayment. The model uses a constant rate and excludes fees and penalties.",
+        assumptions: "Your monthly payment stays the same after a one-off prepayment. The model uses a constant rate and excludes fees and penalties.",
         axisLabel: "Months elapsed",
         figureLabel: "Amortization figures",
         fields: [amountField("principal", "Loan amount (SGD)", 500000, .01), rateField("interest", "Annual interest rate (%)", 3, 0, 100),
           { key: "months", label: "Loan term (months)", value: 300, min: 1, max: mortgageMaxMonths, step: 1 },
-          amountField("extra", "Extra monthly payment (SGD)", 0),
+          { key: "monthlyPayment", label: "Actual monthly payment (SGD)", value: "", min: .01, step: .01, optional: true,
+            hint: "Enter the full amount you pay each month. Leave blank to use the scheduled repayment." },
           { key: "firstPayment", label: "First payment date (optional)", type: "date" }],
         calculate: calculateMortgage
       }
@@ -1426,9 +1432,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const tools = $("#calculator-tools");
       tools.innerHTML = Object.entries(calculatorTools).map(([key, tool]) => {
         const figureLabel = tool.figureLabel || "Year-by-year figures";
-        const fields = tool.fields.map(({ key: name, label, value, min, max, step, type }) =>
-          `<div class="field"><label for="calc-${key}-${name}">${label}</label><input id="calc-${key}-${name}" name="${name}" ${type === "date" ? 'type="date" min="1900-01-01" max="9948-12-31"' : `type="number" value="${value}" min="${min}" max="${max}" step="${step}" required`}></div>`
-        ).join("");
+        const fields = tool.fields.map(({ key: name, label, value, min, max, step, type, optional, hint }) => {
+          const id = `calc-${key}-${name}`;
+          const attributes = type === "date" ? 'type="date" min="1900-01-01" max="9948-12-31"'
+            : `type="number" value="${value}" min="${min}" step="${step}" ${max === undefined ? "" : `max="${max}"`} ${optional ? "" : "required"}`;
+          return `<div class="field">
+            <label for="${id}">${label}</label>
+            <input id="${id}" name="${name}" ${attributes} ${hint ? `aria-describedby="${id}-hint"` : ""}>
+            ${hint ? `<small class="muted" id="${id}-hint">${hint}</small>` : ""}
+          </div>`;
+        }).join("");
         return `<section id="calculator-${key}" class="calculator-grid hidden" aria-labelledby="calculator-title-${key}">
           <form class="panel" data-calculator-form="${key}">
             <h2 id="calculator-title-${key}">${tool.title}</h2>
@@ -1436,7 +1449,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             <div class="calculator-inputs">${fields}</div>
             ${key === "mortgage" ? `<fieldset class="mortgage-prepayments">
               <legend>One-off prepayments</legend>
-              <p class="small muted">Month 1 is the first scheduled payment. One-off prepayments come after the scheduled and any extra monthly payments.</p>
+              <p class="small muted">Month 1 is the first scheduled payment. One-off prepayments are applied after the regular monthly payment.</p>
               <div id="mortgage-prepayment-rows"></div>
               <button class="button secondary" id="mortgage-add-prepayment" type="button">Add</button>
             </fieldset>` : ""}
@@ -1526,9 +1539,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const status = $(".calculator-status", form);
       if (!form.reportValidity()) return;
       const tool = calculatorTools[key];
-      const values = Object.fromEntries(tool.fields.map(({ key: name, type }) => {
+      const values = Object.fromEntries(tool.fields.map(({ key: name, type, optional }) => {
         const input = form.elements.namedItem(name);
-        return [name, type === "date" ? input.value : input.valueAsNumber];
+        if (type === "date") return [name, input.value];
+        return [name, optional && input.value === "" ? null : input.valueAsNumber];
       }));
       if (key === "mortgage") {
         values.prepayments = $$("[data-prepayment]", form).map(row => ({
