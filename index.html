@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-YGeH4pTm30p0xTKF62tFqbN2d2NNwjM7vfmm7a9dpfQ='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-C+pMOylYRWiuqBCr+toBjuL6CwLe3HwcsIDfFIC31bg='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -246,7 +246,7 @@
       <div class="tracker-layout">
         <div class="stack" id="position-panels">
           <section class="panel" aria-labelledby="holdings-title">
-            <div class="panel-head"><div><h2 id="holdings-title">Equities &amp; ETFs</h2><p id="price-source-note"></p></div></div>
+            <div class="panel-head"><div><h2 id="holdings-title">Equities, ETFs &amp; Crypto</h2><p id="price-source-note"></p></div></div>
             <div class="table-wrap"><table><thead><tr><th>Ticker</th><th>Description</th><th>Units</th><th>Price</th><th>Currency</th><th>Type</th><th class="number">Value (SGD)</th><th></th></tr></thead><tbody id="holdings-body"></tbody></table></div>
             <button class="button quiet add-row" data-add="holdings" aria-label="Add holding">Add</button>
           </section>
@@ -273,7 +273,7 @@
         </div>
         <aside class="stack">
           <section class="panel" aria-labelledby="fx-title"><div class="panel-head"><div><h2 id="fx-title">FX to SGD</h2><p>Daily reference rates from Frankfurter. You can enter your own rates.</p></div></div><div id="fx-grid" class="fx-grid"></div></section>
-          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net Worth History</h2><p>Saved valuations in SGD.</p></div></div><label for="history-metric">Measure</label><select id="history-metric"><option value="netWorth">Total Net Worth</option><option value="liquid">Liquid Net Worth</option><option value="cpf">Total CPF</option><option value="liabilities">Total Liabilities</option><option value="equities">Equities &amp; ETFs</option><option value="bonds">Bonds, T-Bills &amp; SSB</option><option value="investments">Combined Investments</option></select><div class="chart-box"><canvas id="history-chart" aria-label="Net Worth History line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
+          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net Worth History</h2><p>Saved valuations in SGD.</p></div></div><label for="history-metric">Measure</label><select id="history-metric"><option value="netWorth">Total Net Worth</option><option value="liquid">Liquid Net Worth</option><option value="cpf">Total CPF</option><option value="liabilities">Total Liabilities</option><option value="equities">Equities, ETFs &amp; Crypto</option><option value="bonds">Bonds, T-Bills &amp; SSB</option><option value="investments">Combined Investments</option></select><div class="chart-box"><canvas id="history-chart" aria-label="Net Worth History line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
           <section class="panel" aria-labelledby="snapshot-title"><div class="panel-head"><div><h2 id="snapshot-title">Snapshots</h2><p>Select a saved date to view its figures.</p></div><button id="save-snapshot" class="button tiny">Save Snapshot</button></div><div id="snapshot-list" class="snapshot-list"></div></section>
         </aside>
       </div>
@@ -282,7 +282,7 @@
     <section id="investments-view" class="view" aria-labelledby="investments-title">
       <header class="hero">
         <h1 id="investments-title">Investment Tracker</h1>
-        <p class="lede">Track stocks, ETFs and fixed income together. Holdings and saved valuations are shared with your <a href="#tracker" data-nav="tracker">Net Worth Tracker</a>.</p>
+        <p class="lede">Track stocks, ETFs, crypto and fixed income together. Holdings and saved valuations are shared with your <a href="#tracker" data-nav="tracker">Net Worth Tracker</a>.</p>
       </header>
       <div class="tracker-toolbar investment-toolbar">
         <div class="field"><label for="investment-valuation-date">Valuation date</label><input id="investment-valuation-date" type="date"></div>
@@ -301,12 +301,12 @@
         </div>
         <section class="panel" aria-labelledby="investment-holdings-title">
           <div class="panel-head">
-            <div><h2 id="investment-holdings-title">Stocks &amp; ETFs</h2><p id="investment-price-note"></p></div>
+            <div><h2 id="investment-holdings-title">Equities, ETFs &amp; Crypto</h2><p id="investment-price-note"></p></div>
             <span class="investment-panel-value" id="investment-equities-value"></span>
           </div>
           <div class="table-wrap" id="investment-table"><table><thead><tr><th scope="col">Ticker</th><th scope="col">Description</th><th scope="col">Units</th><th scope="col">Price</th><th scope="col">Currency</th><th scope="col">Type</th><th scope="col">Cost basis (SGD)</th><th scope="col" class="number">Value (SGD)</th><th scope="col" class="number">Allocation</th><th scope="col" class="number">Unrealised gain/loss</th><th scope="col" aria-label="Actions"></th></tr></thead><tbody id="investment-holdings-body"></tbody></table></div>
-          <p class="muted small" id="investment-empty">No stocks or ETFs match this view.</p>
-          <button class="button quiet add-row" data-add="holdings" aria-label="Add stock or ETF">Add</button>
+          <p class="muted small" id="investment-empty">No equities, ETFs or crypto holdings match this view.</p>
+          <button class="button quiet add-row" data-add="holdings" aria-label="Add holding">Add</button>
         </section>
         <section class="panel" aria-labelledby="investment-fixed-income-title">
           <div class="panel-head">
@@ -326,7 +326,7 @@
           <section class="panel" aria-labelledby="investment-history-title">
             <div class="panel-head">
               <div><h2 id="investment-history-title">Investment History</h2><p>SGD values from saved snapshots.</p></div>
-              <div class="field investment-filter"><label for="investment-history-metric">Measure</label><select id="investment-history-metric"><option value="investments">Combined Investments</option><option value="equities">Stocks &amp; ETFs</option><option value="bonds">Fixed Income</option><option value="etfs">ETFs Only</option></select></div>
+              <div class="field investment-filter"><label for="investment-history-metric">Measure</label><select id="investment-history-metric"><option value="investments">Combined Investments</option><option value="equities">Equities, ETFs &amp; Crypto</option><option value="bonds">Fixed Income</option><option value="etfs">ETFs Only</option></select></div>
             </div>
             <div class="chart-box"><canvas id="investment-history-chart" aria-label="Investment value over time in SGD"></canvas><div id="investment-chart-empty" class="empty-chart">Save a snapshot to start an investment history.</div></div>
             <div class="snapshot-list" id="investment-history"></div>
@@ -608,7 +608,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       return { netWorth, liquid: netWorth - excluded, cpf, liabilities };
     }
     const currencyOptions = selected => CURRENCIES.map(currency => `<option value="${currency}" ${currency === selected ? "selected" : ""}>${currency}</option>`).join("");
-    const holdingTypes = { stock: "Stock", etf: "ETF" };
+    const holdingTypes = { stock: "Stock", etf: "ETF", crypto: "Crypto" };
     function holdingName(row, section) {
       return section === "bonds" ? row.label || "fixed income holding" : row.ticker || row.description || "holding";
     }
