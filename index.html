@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-C+pMOylYRWiuqBCr+toBjuL6CwLe3HwcsIDfFIC31bg='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-vXBpWGy334301p8LVz62MPCcI8K2IIvxHzUQgz0xWps='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -608,7 +608,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       return { netWorth, liquid: netWorth - excluded, cpf, liabilities };
     }
     const currencyOptions = selected => CURRENCIES.map(currency => `<option value="${currency}" ${currency === selected ? "selected" : ""}>${currency}</option>`).join("");
-    const holdingTypes = { stock: "Stock", etf: "ETF", crypto: "Crypto" };
+    const holdingTypes = { stock: "Stock", etf: "ETF", indexFund: "Index Fund", crypto: "Crypto" };
     function holdingName(row, section) {
       return section === "bonds" ? row.label || "fixed income holding" : row.ticker || row.description || "holding";
     }
