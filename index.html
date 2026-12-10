@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-wabllm9V8O3oyzkeKNeFlQKh399x/+p4xvCpvfzjy2M='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-Mrekps3fx+yZY2yxVa9bBqhcOyv8piv1OmtFpa5Q4BU='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -194,6 +194,12 @@
     .snapshot-review-table th[scope="row"] small { display: block; font-weight: 400; }
     .snapshot-review-table .review-missing { color: var(--red); }
     .snapshot-review-table .review-carried, .snapshot-review-table .review-undated { color: var(--amber); }
+    #price-import-dialog { width: min(820px, calc(100% - 32px)); }
+    #price-import-details { margin-top: 14px; }
+    #price-import-details summary { color: var(--blue); font-weight: 750; cursor: pointer; }
+    #price-import-details ul { margin: 8px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
+    .price-import-table td:not(:last-child) { white-space: nowrap; }
+    .price-import-table .price-skipped { color: var(--amber); }
     @media (max-width: 660px) {
       #investment-metrics, .investment-breakdown { grid-template-columns: 1fr; }
       .investment-toolbar { align-items: start; }
@@ -251,6 +257,7 @@
         <div class="button-row">
           <button class="button secondary" type="button" data-start-month>Start New Month</button>
           <button id="refresh-market" class="button">Refresh market data</button>
+          <button class="button secondary" type="button" data-price-import>Import Prices</button>
           <button id="export-backup" class="button secondary">Export backup (JSON)</button>
           <button id="import-backup" class="button secondary">Import backup (JSON)</button>
           <input id="backup-file" class="hidden" type="file" accept="application/json,.json">
@@ -306,6 +313,7 @@
         <div class="button-row">
           <button class="button secondary" type="button" data-start-month>Start New Month</button>
           <button id="investment-refresh-market" class="button" type="button">Refresh market data</button>
+          <button class="button secondary" type="button" data-price-import>Import Prices</button>
           <button id="investment-save-snapshot" class="button secondary" type="button">Save Snapshot</button>
           <button id="investment-resume-work" class="button secondary hidden" type="button">Return to working figures</button>
         </div>
@@ -392,6 +400,36 @@
         <div class="button-row">
           <button class="button secondary" type="button" data-close-tracker-dialog autofocus>Back to Figures</button>
           <button class="button" type="submit">Save Snapshot</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="price-import-dialog" class="tracker-dialog" aria-labelledby="price-import-title" aria-describedby="price-import-date">
+      <form id="price-import-form">
+        <h2 id="price-import-title">Import Prices</h2>
+        <p id="price-import-date" class="small muted"></p>
+        <div class="field">
+          <label for="price-import-file">Choose a prices CSV</label>
+          <input id="price-import-file" type="file" accept=".csv,text/csv" aria-describedby="price-import-format" autofocus>
+          <small id="price-import-format" class="muted">Use the columns date, ticker, price and currency.</small>
+        </div>
+        <p id="price-import-summary" class="small muted" role="status"></p>
+        <p id="price-import-error" class="tracker-dialog-error small" role="alert"></p>
+        <div id="price-import-preview" class="hidden">
+          <div id="price-import-table-wrap" class="table-wrap">
+            <table class="snapshot-review-table price-import-table" aria-label="CSV price matches for working holdings">
+              <thead><tr><th scope="col">Holding</th><th scope="col">Current price</th><th scope="col">CSV price</th><th scope="col">Match</th></tr></thead>
+              <tbody id="price-import-rows"></tbody>
+            </table>
+          </div>
+          <details id="price-import-details">
+            <summary>CSV rows to check</summary>
+            <ul id="price-import-issues" class="small"></ul>
+          </details>
+        </div>
+        <div class="button-row">
+          <button class="button secondary" type="button" data-close-tracker-dialog>Cancel</button>
+          <button class="button" id="price-import-apply" type="submit" disabled>Apply Prices</button>
         </div>
       </form>
     </dialog>
@@ -706,7 +744,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
     function priceLabel(row, date) {
       if (number(row.quantity) !== 0 && !positive(number(row.price))) return "Price missing";
-      return quoteLabel(row.priceDate || row.priceValuationDate, row.priceValuationDate, date, row.priceDate ? "Close" : "Manual price");
+      const source = row.priceSource === "csv" ? "CSV price" : row.priceDate ? "Close" : "Manual price";
+      return quoteLabel(row.priceDate || row.priceValuationDate, row.priceValuationDate, date, source);
     }
     function fxLabel(book, currency, date) {
       const quote = book.fxQuotes?.[currency];
@@ -719,6 +758,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       $("#save-snapshot").disabled = disabled;
       $("#investment-refresh-market").disabled = disabled;
       $("#investment-save-snapshot").disabled = disabled;
+      $$("[data-price-import]").forEach(button => button.disabled = disabled);
       if (selectedSnapshot) {
         setMarketStatus(selectedSnapshot.positions ? "Viewing saved balances, prices and exchange rates for " + dateLabel(selectedSnapshot.date) + "." : "This older snapshot contains only total net worth. No breakdown was recorded.");
       } else {
@@ -874,6 +914,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           if (field !== "price" && row.priceDate) row.price = 0;
           delete row.priceDate;
           delete row.priceValuationDate;
+          delete row.priceSource;
           if (field === "price" && positive(number(value))) row.priceValuationDate = tracker.valuationDate;
         }
         row[field] = ["quantity", "price", "amount"].includes(field) ? number(value) : value;
@@ -1091,6 +1132,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           row.price = quote.price;
           row.priceDate = quote.date;
           row.priceValuationDate = date;
+          delete row.priceSource;
           priceCount++;
         }
         if (priceCount) messages.push(`${priceCount} closing price${priceCount === 1 ? "" : "s"} loaded.`);
@@ -1250,6 +1292,226 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       setMarketStatus(`Snapshot saved for ${dateLabel(date)}.`);
       return true;
     }
+    function readPriceCsv(source) {
+      const csv = source.replace(/^\uFEFF/, "");
+      // Read one field and its separator, allowing doubled quotes and line breaks inside quoted fields.
+      const fieldPattern = /[ \t]*(?:"((?:[^"]|"")*)"|([^",\r\n]*))[ \t]*(,|\r\n|\r|\n|$)/y;
+      const rows = [];
+      let values = [], line = 1, firstLine = 1;
+      while (fieldPattern.lastIndex < csv.length) {
+        const field = fieldPattern.exec(csv);
+        if (!field) throw new Error(`Check the CSV formatting on line ${line}.`);
+        const [, quoted, plain, separator] = field;
+        values.push((quoted === undefined ? plain : quoted.replace(/""/g, '"')).trim());
+        line += (field[0].match(/\r\n|\r|\n/g) || []).length;
+        if (separator === ",") continue;
+        if (values.some(Boolean)) rows.push({ line: firstLine, values });
+        values = [];
+        firstLine = line;
+      }
+      if (values.some(Boolean)) rows.push({ line: firstLine, values: [...values, ""] });
+      return rows;
+    }
+    function priceCsvDate(value) {
+      if (isoDate(value)) return value;
+      const parts = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(value);
+      if (!parts) return "";
+      const [, month, day, year] = parts;
+      const result = `${year.length === 2 ? "20" + year : year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+      return isoDate(result) ? result : "";
+    }
+    const priceQuoteKey = (ticker, currency) => `${currency}:${ticker}`;
+    function parseMonthlyPrices(source, valuationDate) {
+      const [header, ...rows] = readPriceCsv(source);
+      const columns = header?.values.map(value => value.toLowerCase()) || [];
+      const required = ["date", "ticker", "price", "currency"];
+      const [dateIndex, tickerIndex, priceIndex, currencyIndex] = required.map(name => columns.indexOf(name));
+      if (new Set(columns).size !== columns.length || required.some(name => !columns.includes(name))) {
+        throw new Error("The CSV needs one column each for date, ticker, price and currency.");
+      }
+      const quotes = new Map(), dates = new Set(), issues = [];
+      let dateRows = 0;
+      for (const { line, values } of rows) {
+        const date = priceCsvDate(values[dateIndex]);
+        if (!date) {
+          issues.push(`Line ${line} has an invalid date. Use month/day/year or YYYY-MM-DD.`);
+          continue;
+        }
+        dates.add(date);
+        if (date !== valuationDate) continue;
+        dateRows++;
+        if (values.length !== columns.length) {
+          issues.push(`Line ${line} has the wrong number of columns.`);
+          continue;
+        }
+        const ticker = values[tickerIndex].toUpperCase();
+        const currency = values[currencyIndex].toUpperCase();
+        if (!ticker || !/^[A-Z]{3}$/.test(currency)) {
+          issues.push(`Line ${line} needs a ticker and a three-letter currency code.`);
+          continue;
+        }
+        const rawPrice = values[priceIndex];
+        const price = Number(rawPrice.replace(/,/g, ""));
+        const valid = /^\+?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(rawPrice) && positive(price);
+        const key = priceQuoteKey(ticker, currency);
+        const previous = quotes.get(key);
+        if (!previous) {
+          quotes.set(key, { key, ticker, currency, price: valid ? price : null, issue: valid ? "" : `Invalid price on line ${line}` });
+        } else if (!valid || previous.price !== price) {
+          previous.price = null;
+          previous.issue = "Conflicting CSV rows";
+        }
+      }
+      return { quotes, dates: [...dates].sort(), issues, dateRows };
+    }
+    function priceTickerAliases(ticker, currency, assetClass) {
+      const aliases = new Set();
+      const bare = /^[A-Z0-9]+$/.test(ticker);
+      if (assetClass === "crypto") {
+        const suffix = `-${currency}`;
+        if (ticker.endsWith(suffix)) aliases.add(ticker.slice(0, -suffix.length));
+        else if (bare) aliases.add(ticker + suffix);
+      } else {
+        if (currency === "SGD") {
+          if (ticker.endsWith(".SI")) aliases.add(ticker.slice(0, -3));
+          else if (bare) aliases.add(ticker + ".SI");
+          const seatrium = ["SEATRIUM", "SEATRIUM.SI", "5E2", "5E2.SI"];
+          if (seatrium.includes(ticker)) seatrium.forEach(symbol => aliases.add(symbol));
+        }
+        if (currency === "USD") {
+          // Only use bare symbols for confirmed USD listings on the London Stock Exchange.
+          for (const symbol of ["VUAA", "VWRA"]) {
+            if (ticker === symbol) aliases.add(symbol + ".L");
+            if (ticker === symbol + ".L") aliases.add(symbol);
+          }
+        }
+      }
+      aliases.delete(ticker);
+      return [...aliases];
+    }
+    function matchMonthlyPrices(holdings, { quotes, issues }) {
+      const owners = new Map(), byTicker = new Map(), considered = new Set();
+      for (const quote of quotes.values()) {
+        if (!byTicker.has(quote.ticker)) byTicker.set(quote.ticker, []);
+        byTicker.get(quote.ticker).push(quote.currency);
+      }
+      const entries = holdings.filter(row => row.ticker?.trim() || number(row.quantity) !== 0).map(row => {
+        const ticker = (row.ticker || "").trim().toUpperCase();
+        const aliases = priceTickerAliases(ticker, row.currency, row.assetClass);
+        const key = priceQuoteKey(ticker, row.currency);
+        for (const symbol of [ticker, ...aliases]) {
+          const candidate = priceQuoteKey(symbol, row.currency);
+          if (!owners.has(candidate)) owners.set(candidate, new Set());
+          owners.get(candidate).add(key);
+        }
+        return { row, ticker, aliases };
+      });
+      const rows = entries.map(({ row, ticker, aliases }) => {
+        const match = { row, ticker, price: null };
+        if (!ticker) return { ...match, status: "Enter a ticker" };
+        const exact = quotes.get(priceQuoteKey(ticker, row.currency));
+        const candidates = exact ? [exact] : aliases.map(symbol => quotes.get(priceQuoteKey(symbol, row.currency))).filter(Boolean);
+        candidates.forEach(quote => considered.add(quote.key));
+        if (candidates.length > 1 || (!exact && candidates.some(quote => owners.get(quote.key).size > 1))) {
+          return { ...match, status: "Ambiguous ticker" };
+        }
+        const quote = candidates[0];
+        if (quote) {
+          return { ...match, price: quote.price, status: quote.issue || (exact ? "Matched" : `Matched ${quote.ticker}`) };
+        }
+        const currencies = [...new Set([ticker, ...aliases].flatMap(symbol => byTicker.get(symbol) || []))].sort();
+        return { ...match, status: currencies.length ? `Use ${row.currency}. CSV has ${currencies.join(", ")}` : "No CSV price" };
+      });
+      const unused = [...quotes.values()].filter(quote => !considered.has(quote.key)).map(quote =>
+        `${quote.ticker} (${quote.currency}) · ${quote.issue || "No matching holding"}`);
+      return { rows, issues: [...issues, ...unused], ready: rows.filter(row => row.price !== null) };
+    }
+    let priceImportRequest = 0;
+    let priceImportPlan = null;
+    const priceImportBasis = holdings => JSON.stringify(holdings.map(row => [row.id, row.ticker, row.currency, row.assetClass, row.price]));
+    function resetPriceImportPreview() {
+      priceImportPlan = null;
+      $("#price-import-summary").textContent = "";
+      $("#price-import-error").textContent = "";
+      $("#price-import-preview").classList.add("hidden");
+      $("#price-import-apply").disabled = true;
+    }
+    function openPriceImport() {
+      if (selectedSnapshot || marketRequest) return;
+      priceImportRequest++;
+      resetPriceImportPreview();
+      $("#price-import-file").value = "";
+      $("#price-import-date").textContent = `Working valuation date · ${dateLabel(tracker.valuationDate)}`;
+      $("#price-import-dialog").showModal();
+    }
+    async function previewPriceImport(file) {
+      const request = ++priceImportRequest;
+      const date = tracker.valuationDate;
+      const dialog = $("#price-import-dialog");
+      resetPriceImportPreview();
+      if (!file) return;
+      $("#price-import-summary").textContent = "Reading CSV…";
+      try {
+        const source = await file.text();
+        if (request !== priceImportRequest || !dialog.open) return;
+        const parsed = parseMonthlyPrices(source, date);
+        const { rows, issues, ready } = matchMonthlyPrices(tracker.holdings, parsed);
+        const count = ready.length;
+        priceImportPlan = { date, ready, basis: priceImportBasis(tracker.holdings) };
+        const ignored = rows.length - count;
+        const range = parsed.dates.length > 1 ? `${dateLabel(parsed.dates[0])} through ${dateLabel(parsed.dates.at(-1))}` : dateLabel(parsed.dates[0]);
+        const noDate = parsed.dates.length ? `No rows for ${dateLabel(date)}. The CSV includes ${range}.` : "The CSV has no valid valuation dates.";
+        $("#price-import-summary").textContent = parsed.dateRows
+          ? `${count} ${count === 1 ? "holding" : "holdings"} ready to update${ignored ? ` · ${ignored} to review` : ""}`
+          : noDate;
+        const displayPrice = (price, currency) => positive(price) ? `${currency} ${price.toLocaleString("en-SG", { maximumSignificantDigits: 12 })}` : "—";
+        $("#price-import-preview").classList.toggle("hidden", !parsed.dateRows && !issues.length);
+        $("#price-import-table-wrap").classList.toggle("hidden", !parsed.dateRows || !rows.length);
+        $("#price-import-rows").innerHTML = rows.map(({ row, ticker, price, status }) =>
+          `<tr><th scope="row">${escapeHTML(ticker || row.description || "Holding")}${ticker && row.description ? `<small>${escapeHTML(row.description)}</small>` : ""}</th>
+            <td>${escapeHTML(displayPrice(number(row.price), row.currency))}</td>
+            <td>${escapeHTML(displayPrice(price, row.currency))}</td>
+            <td class="${price === null ? "price-skipped" : ""}">${escapeHTML(status)}</td></tr>`
+        ).join("");
+        $("#price-import-details").classList.toggle("hidden", !issues.length);
+        $("#price-import-details").open = false;
+        $("#price-import-issues").innerHTML = issues.map(issue => `<li>${escapeHTML(issue)}</li>`).join("");
+        $("#price-import-apply").disabled = count === 0;
+      } catch (error) {
+        if (request !== priceImportRequest || !dialog.open) return;
+        $("#price-import-summary").textContent = "";
+        $("#price-import-error").textContent = error.message || "The CSV could not be read.";
+      }
+    }
+    function applyPriceImport() {
+      if (!priceImportPlan?.ready.length) return;
+      const { date, ready, basis } = priceImportPlan;
+      const error = $("#price-import-error");
+      const saved = safeRead(TRACKER_KEY, null);
+      const book = saved ? normalizeTracker(saved) : tracker;
+      if (selectedSnapshot || marketRequest || date !== tracker.valuationDate || date !== book.valuationDate
+        || basis !== priceImportBasis(tracker.holdings) || basis !== priceImportBasis(book.holdings)) {
+        error.textContent = "The working figures changed. Choose the CSV again to review the prices.";
+        return;
+      }
+      const updates = new Map(ready.map(({ row, price }) => [row.id, price]));
+      const next = { ...book, holdings: book.holdings.map(row => {
+        if (!updates.has(row.id)) return row;
+        const updated = { ...row, price: updates.get(row.id), priceValuationDate: date, priceSource: "csv" };
+        delete updated.priceDate;
+        return updated;
+      }) };
+      try { saveTracker(next); }
+      catch {
+        error.textContent = "This browser could not save the prices. Check browser storage and try again.";
+        return;
+      }
+      tracker = next;
+      priceImportPlan = null;
+      $("#price-import-dialog").close();
+      marketFeedback = `CSV prices applied to ${ready.length} ${ready.length === 1 ? "holding" : "holdings"} for ${dateLabel(date)}.`;
+      renderTracker();
+    }
     function downloadFile(filename, contents, type) { const blob = new Blob([contents], { type }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
     function exportBackup() {
       const backup = { version: 1, exportedAt: new Date().toISOString(), tracker };
@@ -1261,7 +1523,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     const isBackupObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
     const isBackupText = value => typeof value === "string";
     const backupRowFields = {
-      holdings: { text: ["ticker", "description", "assetClass"], numbers: ["quantity", "price"] },
+      holdings: { text: ["ticker", "description", "assetClass", "priceSource"], numbers: ["quantity", "price"] },
       bonds: { text: ["label"], numbers: ["quantity", "price"] },
       accounts: { text: ["name"], numbers: ["amount"] },
       assets: { text: ["label", "type"], numbers: ["amount"] },
@@ -1787,12 +2049,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (saveSnapshot()) $("#snapshot-review-dialog").close();
         else $("#snapshot-review-error").textContent = "The snapshot could not be saved. Check your browser storage and try again.";
       });
+      $("#price-import-file").addEventListener("change", event => previewPriceImport(event.target.files?.[0]));
+      $("#price-import-form").addEventListener("submit", event => {
+        event.preventDefault();
+        applyPriceImport();
+      });
       document.addEventListener("click", event => {
         const nav = event.target.closest("[data-nav]"); if (nav) { event.preventDefault(); switchView(nav.dataset.nav); return; }
         const read = event.target.closest("[data-read-post]"); if (read) { showArticle(read.dataset.readPost); return; }
         if (event.target.id === "back-to-blog") { closeArticle(); return; }
         const dismiss = event.target.closest("[data-close-tracker-dialog]"); if (dismiss) { dismiss.closest("dialog").close(); return; }
         if (event.target.closest("[data-start-month]")) { openMonthStart(); return; }
+        if (event.target.closest("[data-price-import]")) { openPriceImport(); return; }
         const snapshot = event.target.closest("[data-snapshot]");
         if (snapshot) { selectValuation(snapshot.dataset.snapshot); return; }
         if (["resume-work", "investment-resume-work"].includes(event.target.id)) { selectedSnapshot = null; renderTracker(); return; }
