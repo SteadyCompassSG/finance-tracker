@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-vXBpWGy334301p8LVz62MPCcI8K2IIvxHzUQgz0xWps='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-wabllm9V8O3oyzkeKNeFlQKh399x/+p4xvCpvfzjy2M='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -178,6 +178,22 @@
     .calculator-results-panel summary { color: var(--blue); font-weight: 750; cursor: pointer; width: fit-content; }
     .calculator-results-panel table { min-width: 470px; margin-top: 12px; }
     .calculator-table-heading { text-align: left; color: var(--ink); font-weight: 700; letter-spacing: normal; text-transform: none; border-top: 1px solid #e6ecf2; padding: 7px; }
+    .tracker-dialog { width: min(680px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: clamp(18px, 4vw, 28px); border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); }
+    .tracker-dialog::backdrop { background: rgb(12 31 51 / .55); }
+    #start-month-dialog { max-width: 440px; }
+    .tracker-dialog h2 { font-size: 1.55rem; }
+    .tracker-dialog .button-row { justify-content: flex-end; margin-top: 18px; }
+    .tracker-dialog-error { margin: 10px 0 0; color: var(--red); }
+    .tracker-dialog-error:empty { display: none; }
+    .snapshot-review-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+    .snapshot-review-totals div { padding: 10px 12px; border-radius: 9px; background: var(--paper); }
+    .snapshot-review-totals dt { font-size: .85rem; color: var(--muted); }
+    .snapshot-review-totals dd { margin: 3px 0 0; font-weight: 800; overflow-wrap: anywhere; }
+    .snapshot-review-table { min-width: 0; margin-top: 14px; font-size: .88rem; }
+    .snapshot-review-table th[scope="row"] { border-top: 1px solid #e6ecf2; padding: 7px; font-size: .88rem; letter-spacing: normal; text-transform: none; overflow-wrap: anywhere; }
+    .snapshot-review-table th[scope="row"] small { display: block; font-weight: 400; }
+    .snapshot-review-table .review-missing { color: var(--red); }
+    .snapshot-review-table .review-carried, .snapshot-review-table .review-undated { color: var(--amber); }
     @media (max-width: 660px) {
       #investment-metrics, .investment-breakdown { grid-template-columns: 1fr; }
       .investment-toolbar { align-items: start; }
@@ -233,6 +249,7 @@
       <div class="tracker-toolbar">
         <div class="field"><label for="valuation-date">Valuation date</label><input id="valuation-date" type="date"></div>
         <div class="button-row">
+          <button class="button secondary" type="button" data-start-month>Start New Month</button>
           <button id="refresh-market" class="button">Refresh market data</button>
           <button id="export-backup" class="button secondary">Export backup (JSON)</button>
           <button id="import-backup" class="button secondary">Import backup (JSON)</button>
@@ -287,6 +304,7 @@
       <div class="tracker-toolbar investment-toolbar">
         <div class="field"><label for="investment-valuation-date">Valuation date</label><input id="investment-valuation-date" type="date"></div>
         <div class="button-row">
+          <button class="button secondary" type="button" data-start-month>Start New Month</button>
           <button id="investment-refresh-market" class="button" type="button">Refresh market data</button>
           <button id="investment-save-snapshot" class="button secondary" type="button">Save Snapshot</button>
           <button id="investment-resume-work" class="button secondary hidden" type="button">Return to working figures</button>
@@ -343,6 +361,40 @@
       <nav id="calculator-nav" class="calculator-nav" aria-label="Choose a calculator"></nav>
       <div id="calculator-tools"></div>
     </section>
+
+    <dialog id="start-month-dialog" class="tracker-dialog" aria-labelledby="start-month-title" aria-describedby="start-month-description">
+      <form id="start-month-form">
+        <h2 id="start-month-title">Start New Month</h2>
+        <p id="start-month-description" class="small muted">Carry your working holdings, balances and debts into a new valuation date. You can update the figures before saving a snapshot.</p>
+        <div class="field"><label for="new-month-date">New valuation date</label><input id="new-month-date" type="date" required autofocus></div>
+        <p id="start-month-error" class="tracker-dialog-error small" role="alert"></p>
+        <div class="button-row">
+          <button class="button secondary" type="button" data-close-tracker-dialog>Cancel</button>
+          <button class="button" type="submit">Start Month</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="snapshot-review-dialog" class="tracker-dialog" aria-labelledby="snapshot-review-title" aria-describedby="snapshot-review-date">
+      <form id="snapshot-review-form">
+        <h2 id="snapshot-review-title">Review Snapshot</h2>
+        <p id="snapshot-review-date" class="small muted"></p>
+        <dl id="snapshot-review-totals" class="snapshot-review-totals"></dl>
+        <p id="snapshot-review-replace" class="notice warning small hidden">Saving will replace the existing snapshot for this date.</p>
+        <h3>Prices and exchange rates</h3>
+        <p id="snapshot-review-prices" class="small muted"></p>
+        <div id="snapshot-review-table-wrap" class="table-wrap">
+          <table class="snapshot-review-table" aria-label="Prices and exchange rates for the snapshot">
+            <thead><tr><th scope="col">Item</th><th scope="col">Quote</th><th scope="col">Status</th></tr></thead>
+            <tbody id="snapshot-review-quotes"></tbody>
+          </table>
+        </div>
+        <p id="snapshot-review-error" class="tracker-dialog-error small" role="alert"></p>
+        <div class="button-row">
+          <button class="button secondary" type="button" data-close-tracker-dialog autofocus>Back to Figures</button>
+          <button class="button" type="submit">Save Snapshot</button>
+        </div>
+      </form>
+    </dialog>
 
     <p class="footer-note">Steady Compass is an educational personal-finance tool, not financial advice. Market data is best-effort; review any important valuation manually.</p>
   </main>
@@ -541,7 +593,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     let selectedSnapshot = null;
     let marketRequest = null;
     let marketFeedback = "";
-    function saveTracker() { localStorage.setItem(TRACKER_KEY, JSON.stringify(tracker)); }
+    function saveTracker(book = tracker) { localStorage.setItem(TRACKER_KEY, JSON.stringify(book)); }
     function fxRate(currency, book) { return currency === "SGD" ? 1 : number(book.fx[currency]) || 1; }
     function sgdValue(row, book) { return number(row.amount) * fxRate(row.currency, book); }
     function holdingValue(row, book) { return number(row.quantity) * number(row.price) * fxRate(row.currency, book); }
@@ -627,9 +679,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         ? `<td><input aria-label="Cost basis in SGD for ${name}" data-field="costBasisSgd" type="number" min="0" step="0.01" value="${editableCost}" placeholder="Optional"></td>` : "";
       const figures = showInvestmentDetails
         ? `<td class="number investment-weight">—</td><td class="number"><span class="investment-gain">—</span><br><span class="small muted investment-gain-percent"></span></td>` : "";
-      const quoteDate = fixedIncome
-        ? (showInvestmentDetails ? '<br><span class="quote-date small muted"></span>' : "")
-        : `<br><span class="quote-date small muted">${priceLabel(row, date)}</span>`;
+      const quoteDate = `<br><span class="quote-date small muted">${priceLabel(row, date)}</span>`;
       return `<tr data-row="${section}" data-id="${escapeHTML(row.id)}">
         ${primary}
         <td><input aria-label="Units for ${name}" data-field="quantity" type="number" step="any" value="${number(row.quantity)}"></td>
@@ -655,11 +705,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       return `${label} · ${requestedDate ? "prior date" : "check date"}`;
     }
     function priceLabel(row, date) {
-      return quoteLabel(row.priceDate, row.priceValuationDate, date, "Close");
+      if (number(row.quantity) !== 0 && !positive(number(row.price))) return "Price missing";
+      return quoteLabel(row.priceDate || row.priceValuationDate, row.priceValuationDate, date, row.priceDate ? "Close" : "Manual price");
     }
     function fxLabel(book, currency, date) {
       const quote = book.fxQuotes?.[currency];
-      return quoteLabel(quote?.date, quote?.valuationDate, date, "Rate");
+      if (!positive(number(book.fx[currency]))) return "Rate missing";
+      return quoteLabel(quote?.date, quote?.valuationDate, date, quote?.manual ? "Manual rate" : "Rate");
     }
     function renderMarketControls() {
       const disabled = Boolean(selectedSnapshot || marketRequest);
@@ -735,8 +787,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         const priceInput = $('[data-field="price"]', entry);
         if (priceInput !== document.activeElement) priceInput.value = number(position.row.price);
         $(".holding-value", entry).textContent = position.value == null ? "—" : sgdMoney.format(position.value);
-        $(".quote-date", entry).textContent = position.units !== 0 && position.value == null
-          ? "Price unavailable" : position.section === "holdings" ? priceLabel(position.row, date) : "";
+        $(".quote-date", entry).textContent = priceLabel(position.row, date);
         $(".investment-weight", entry).textContent = exposure && position.value != null ? investmentPercent.format(Math.abs(position.value) / exposure) : "—";
         const gainAmount = $(".investment-gain", entry);
         gainAmount.textContent = position.gain == null ? "—" : signedSGDMoney.format(position.gain);
@@ -819,10 +870,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         row.costBasisSgd = amount != null && Number.isFinite(amount) && amount >= 0 ? amount : null;
       } else {
         if (field === "ticker") value = value.trim().toUpperCase();
-        if (section === "holdings" && (field === "price" || (["ticker", "currency"].includes(field) && row[field] !== value))) {
+        if (["holdings", "bonds"].includes(section) && (field === "price" || (["ticker", "label", "currency"].includes(field) && row[field] !== value))) {
           if (field !== "price" && row.priceDate) row.price = 0;
           delete row.priceDate;
           delete row.priceValuationDate;
+          if (field === "price" && positive(number(value))) row.priceValuationDate = tracker.valuationDate;
         }
         row[field] = ["quantity", "price", "amount"].includes(field) ? number(value) : value;
       }
@@ -921,10 +973,24 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
     function selectValuation(date) {
       cancelMarketRefresh();
-      selectedSnapshot = tracker.snapshots.find(row => row.date === date) || null;
-      if (selectedSnapshot) { renderTracker(); return; }
-      tracker.valuationDate = date;
-      saveTracker(); renderTracker(); refreshMarketData();
+      const snapshot = tracker.snapshots.find(row => row.date === date);
+      if (snapshot) {
+        selectedSnapshot = snapshot;
+        renderTracker();
+        return true;
+      }
+      const next = { ...tracker, valuationDate: date };
+      try { saveTracker(next); }
+      catch {
+        renderTracker();
+        setMarketStatus("This browser could not save the new valuation date.", true);
+        return false;
+      }
+      selectedSnapshot = null;
+      tracker = next;
+      renderTracker();
+      refreshMarketData();
+      return true;
     }
     function renderRefreshedValues() {
       renderMetrics(totals(tracker));
@@ -939,7 +1005,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       for (const entry of $$("#bonds-body tr, #assets-body tr, #liabilities-body tr")) {
         const section = entry.dataset.row;
         const row = tracker[section].find(item => item.id === entry.dataset.id);
-        if (section === "bonds") $(".holding-value", entry).textContent = money(holdingValue(row, tracker));
+        if (section === "bonds") {
+          $(".holding-value", entry).textContent = money(holdingValue(row, tracker));
+          $(".quote-date", entry).textContent = priceLabel(row, tracker.valuationDate);
+        }
         else $(".number", entry).textContent = money(sgdValue(row, tracker));
       }
       for (const currency of FX_CURRENCIES) {
@@ -1093,14 +1162,93 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         }
       });
     }
-    function saveSnapshot() {
+    function suggestedMonthEnd(date) {
+      const monthEnd = new Date(`${date}T12:00:00Z`);
+      monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1, 0);
+      if (monthEnd.toISOString().slice(0, 10) === date) monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 2, 0);
+      return monthEnd.toISOString().slice(0, 10);
+    }
+    function openMonthStart() {
+      const workingDate = isoDate(tracker.valuationDate) ? tracker.valuationDate : todayISO();
+      const latestDate = tracker.snapshots.reduce((latest, row) => isoDate(row.date) && row.date > latest ? row.date : latest, workingDate);
+      const date = $("#new-month-date");
+      const suggested = suggestedMonthEnd(latestDate);
+      date.min = workingDate;
+      date.max = "9999-12-31";
+      date.value = isoDate(suggested) ? suggested : "9999-12-31";
+      $("#start-month-description").textContent = `Carry your ${dateLabel(workingDate)} working holdings, balances and debts into the new valuation date. You can update the figures before saving a snapshot.`;
+      $("#start-month-error").textContent = "";
+      $("#start-month-dialog").showModal();
+    }
+    function monthEndQuoteRows(book, date) {
+      const quoteState = (value, enteredFor) => {
+        if (!positive(value)) return "missing";
+        if (enteredFor === date) return "updated";
+        return isoDate(enteredFor) && enteredFor < date ? "carried" : "undated";
+      };
+      const rows = [];
+      const currencies = new Set([...book.assets, ...book.liabilities]
+        .filter(row => number(row.amount) !== 0).map(row => row.currency));
+      for (const section of ["holdings", "bonds"]) {
+        for (const row of book[section]) {
+          if (number(row.quantity) === 0) continue;
+          currencies.add(row.currency);
+          const name = holdingName(row, section);
+          const detail = section === "holdings" && row.description !== name ? row.description : "";
+          const value = number(row.price);
+          rows.push({ name, detail, value, currency: row.currency, note: priceLabel(row, date),
+            state: quoteState(value, row.priceValuationDate || row.priceDate) });
+        }
+      }
+      for (const currency of FX_CURRENCIES.filter(currency => currencies.has(currency))) {
+        const value = number(book.fx[currency]);
+        rows.push({ name: `${currency} to SGD`, value, currency: "SGD", note: fxLabel(book, currency, date),
+          state: quoteState(value, book.fxQuotes?.[currency]?.valuationDate || book.fxQuotes?.[currency]?.date) });
+      }
+      return rows;
+    }
+    function reviewSnapshot() {
       if (selectedSnapshot || marketRequest) return;
-      const current = totals(), date = tracker.valuationDate || todayISO();
+      const date = isoDate(tracker.valuationDate) ? tracker.valuationDate : todayISO();
+      const figures = totals();
+      const rows = monthEndQuoteRows(tracker, date);
+      const labels = { updated: "Updated", carried: "Carried forward", undated: "Check date", missing: "Missing" };
+      const details = rows.reduce((counts, row) => {
+        counts[row.state] = (counts[row.state] || 0) + 1;
+        return counts;
+      }, {});
+      $("#snapshot-review-date").textContent = `Valuation for ${dateLabel(date)}`;
+      $("#snapshot-review-totals").innerHTML = Object.entries(metricLabels).map(([key, label]) =>
+        `<div><dt>${label}</dt><dd>${sgdMoney.format(figures[key])}</dd></div>`
+      ).join("");
+      $("#snapshot-review-replace").classList.toggle("hidden", !tracker.snapshots.some(row => row.date === date));
+      const summary = Object.entries(labels).filter(([key]) => details[key]).map(([key, label]) => `${details[key]} ${label.toLowerCase()}`);
+      $("#snapshot-review-prices").textContent = rows.length ? summary.join(" · ") : "No held investments or foreign currency balances to review.";
+      $("#snapshot-review-table-wrap").classList.toggle("hidden", !rows.length);
+      $("#snapshot-review-quotes").innerHTML = rows.map(({ name, detail, value, currency, note, state }) =>
+        `<tr><th scope="row">${escapeHTML(name)}${detail ? `<small>${escapeHTML(detail)}</small>` : ""}</th>
+          <td>${state === "missing" ? "—" : `${escapeHTML(currency)} ${value.toLocaleString("en-SG", { maximumSignificantDigits: 12 })}`}</td>
+          <td class="review-${state}">${labels[state]}${state === "missing" ? "" : `<br><small>${escapeHTML(note)}</small>`}</td></tr>`
+      ).join("");
+      $("#snapshot-review-error").textContent = "";
+      $("#snapshot-review-dialog").showModal();
+    }
+    function saveSnapshot() {
+      if (selectedSnapshot || marketRequest) return false;
+      const current = totals(), date = isoDate(tracker.valuationDate) ? tracker.valuationDate : todayISO();
       const etfTracked = tracker.holdings.some(isETF) || tracker.snapshots.some(row => row.etfTracked || row.positions?.holdings?.some(isETF));
-      tracker.snapshots = tracker.snapshots.filter(row => row.date !== date);
       const { holdings, bonds, balances, accounts, assets, liabilities, fx, fxQuotes, marketUpdated } = tracker;
       const positions = structuredClone({ holdings, bonds, balances, accounts, assets, liabilities, fx, fxQuotes, marketUpdated });
-      tracker.snapshots.push({ date, ...current, positions, etfTracked }); saveTracker(); renderTracker(); setMarketStatus(`Snapshot saved for ${dateLabel(date)}.`);
+      const snapshots = [...tracker.snapshots.filter(row => row.date !== date), { date, ...current, positions, etfTracked }];
+      try { saveTracker({ ...tracker, snapshots }); }
+      catch {
+        setMarketStatus("This browser could not save the snapshot.", true);
+        return false;
+      }
+      tracker.snapshots = snapshots;
+      renderTracker();
+      setMarketStatus(`Snapshot saved for ${dateLabel(date)}.`);
+      return true;
     }
     function downloadFile(filename, contents, type) { const blob = new Blob([contents], { type }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
     function exportBackup() {
@@ -1146,14 +1294,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           if (key === "accounts") checkBackup(Object.hasOwn(accountTypes, row.type), rowSection);
           if (Object.hasOwn(row, "currency")) checkBackup(CURRENCIES.includes(row.currency), rowSection);
           if (row.costBasisSgd != null) checkBackup(Number.isFinite(row.costBasisSgd) && row.costBasisSgd >= 0, rowSection);
-          if (key === "holdings") {
+          if (["holdings", "bonds"].includes(key)) {
             checkBackup([row.priceDate, row.priceValuationDate].every(date => date == null || date === "" || isoDate(date)), rowSection);
           }
         }
       }
       if (Object.hasOwn(book, "fxQuotes")) {
         checkBackup(isBackupObject(book.fxQuotes) && Object.values(book.fxQuotes).every(quote =>
-          isBackupObject(quote) && isoDate(quote.date) && isoDate(quote.valuationDate)), `${section} exchange-rate dates`);
+          isBackupObject(quote) && isoDate(quote.date) && isoDate(quote.valuationDate)
+          && (!Object.hasOwn(quote, "manual") || typeof quote.manual === "boolean")), `${section} exchange-rate dates`);
       }
     }
     function validateBackup(data) {
@@ -1619,10 +1768,31 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     function bindEvents() {
+      $("#start-month-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const date = $("#new-month-date").value;
+        const message = $("#start-month-error");
+        if (!isoDate(date) || date <= tracker.valuationDate) {
+          message.textContent = "Choose a date after your current working valuation date.";
+        } else if (tracker.snapshots.some(row => row.date === date)) {
+          message.textContent = "There’s already a snapshot for this date. Choose a different date.";
+        } else if (selectValuation(date)) {
+          $("#start-month-dialog").close();
+        } else {
+          message.textContent = "This browser could not save the new valuation date.";
+        }
+      });
+      $("#snapshot-review-form").addEventListener("submit", event => {
+        event.preventDefault();
+        if (saveSnapshot()) $("#snapshot-review-dialog").close();
+        else $("#snapshot-review-error").textContent = "The snapshot could not be saved. Check your browser storage and try again.";
+      });
       document.addEventListener("click", event => {
         const nav = event.target.closest("[data-nav]"); if (nav) { event.preventDefault(); switchView(nav.dataset.nav); return; }
         const read = event.target.closest("[data-read-post]"); if (read) { showArticle(read.dataset.readPost); return; }
         if (event.target.id === "back-to-blog") { closeArticle(); return; }
+        const dismiss = event.target.closest("[data-close-tracker-dialog]"); if (dismiss) { dismiss.closest("dialog").close(); return; }
+        if (event.target.closest("[data-start-month]")) { openMonthStart(); return; }
         const snapshot = event.target.closest("[data-snapshot]");
         if (snapshot) { selectValuation(snapshot.dataset.snapshot); return; }
         if (["resume-work", "investment-resume-work"].includes(event.target.id)) { selectedSnapshot = null; renderTracker(); return; }
@@ -1644,7 +1814,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (["refresh-market", "investment-refresh-market"].includes(event.target.id)) { refreshMarketData(true); return; }
         if (event.target.id === "export-backup") { exportBackup(); return; }
         if (event.target.id === "import-backup") { $("#backup-file").click(); return; }
-        if (["save-snapshot", "investment-save-snapshot"].includes(event.target.id)) { saveSnapshot(); return; }
+        if (["save-snapshot", "investment-save-snapshot"].includes(event.target.id)) { reviewSnapshot(); return; }
       });
       document.addEventListener("change", event => {
         if (["valuation-date", "investment-valuation-date"].includes(event.target.id)) { selectValuation(event.target.value || todayISO()); return; }
@@ -1666,7 +1836,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (event.target.matches("[data-fx]")) {
           const currency = event.target.dataset.fx;
           tracker.fx[currency] = number(event.target.value);
-          delete tracker.fxQuotes[currency];
+          if (positive(tracker.fx[currency])) {
+            tracker.fxQuotes[currency] = { date: tracker.valuationDate, valuationDate: tracker.valuationDate, manual: true };
+          } else delete tracker.fxQuotes[currency];
           saveTracker(); renderTracker(); return;
         }
         const cell = event.target.closest("tr[data-row]"); if (cell && event.target.dataset.field) updateTrackerRow(cell.dataset.row, cell.dataset.id, event.target.dataset.field, event.target.value, event.target);
