@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-1qKL8pwj/w1epniUNcGwlVfYnJQZYZSe7HJrJ17J0cs='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-cxPOIDURw2Z+VjGXjDpyL7+jzkdc0BdPM1lSz3SFIaI='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -144,6 +144,26 @@
     .investment-layout > .tracker-toolbar { margin: 0; }
     .investment-breakdown { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 20px; }
     .investment-filter { min-width: 145px; }
+    #investment-activity { scroll-margin-top: 116px; }
+    #investment-activity .panel-head { flex-wrap: wrap; }
+    .activity-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 16px; }
+    .activity-totals > div { background: var(--paper); border-radius: 9px; padding: 10px 13px; }
+    .activity-totals dt { color: var(--muted); font-size: .8rem; font-weight: 700; }
+    .activity-totals dd { margin: 3px 0 0; font-weight: 800; overflow-wrap: anywhere; }
+    .activity-table, .csv-review-table { min-width: 630px; }
+    .activity-table td, .csv-review-table td { overflow-wrap: anywhere; vertical-align: top; }
+    .activity-table td:first-child { white-space: nowrap; }
+    .activity-table small, .csv-review-table small { display: block; color: var(--muted); font-size: .78rem; }
+    #activity-status:empty { display: none; }
+    .activity-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .activity-fields .field { min-width: 0; }
+    #activity-note-field { grid-column: 1 / -1; }
+    #activity-note { min-height: 66px; }
+    #activity-delete { margin-right: auto; }
+    @media (max-width: 465px) {
+      .activity-fields { grid-template-columns: minmax(0, 1fr); }
+      .activity-totals > div { padding: 8px; }
+    }
     .allocation-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
     .allocation-list span { display: flex; justify-content: space-between; gap: 10px; }
     .allocation-list meter { width: 100%; height: 10px; display: block; margin-top: 4px; }
@@ -183,6 +203,14 @@
     #start-month-dialog { max-width: 440px; }
     .tracker-dialog h2 { font-size: 1.55rem; }
     .tracker-dialog .button-row { justify-content: flex-end; margin-top: 18px; }
+    .csv-import-dialog { width: min(930px, calc(100% - 32px)); }
+    .csv-import-dialog .csv-import-tools { justify-content: flex-start; margin: 10px 0; }
+    .csv-import-format { margin: 10px 0 15px; }
+    .csv-import-dialog summary { color: var(--blue); cursor: pointer; font-weight: 750; }
+    .csv-import-dialog details ul { margin: 8px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
+    .csv-import-dialog details li + li { margin-top: 3px; }
+    .csv-review-table th[scope="row"] { vertical-align: top; color: var(--ink); border-top: 1px solid #e6ecf2; padding: 7px; font-size: inherit; letter-spacing: normal; text-transform: none; overflow-wrap: anywhere; }
+    .csv-review-table th[scope="row"] small { font-weight: 400; }
     .tracker-dialog-error { margin: 10px 0 0; color: var(--red); }
     .tracker-dialog-error:empty { display: none; }
     .snapshot-review-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
@@ -194,12 +222,9 @@
     .snapshot-review-table th[scope="row"] small { display: block; font-weight: 400; }
     .snapshot-review-table .review-missing { color: var(--red); }
     .snapshot-review-table .review-carried, .snapshot-review-table .review-undated { color: var(--amber); }
-    #price-import-dialog, #closing-prices-dialog { width: min(820px, calc(100% - 32px)); }
+    #closing-prices-dialog { width: min(820px, calc(100% - 32px)); }
     #price-import-details { margin-top: 14px; }
-    #price-import-details summary { color: var(--blue); font-weight: 750; cursor: pointer; }
-    #price-import-details ul { margin: 8px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
-    .price-import-table td:not(:last-child) { white-space: nowrap; }
-    .price-import-table .price-skipped { color: var(--amber); }
+    .csv-review-table .price-skipped { color: var(--amber); }
     .closing-price-table { min-width: 540px; }
     .closing-price-table td:nth-child(2) { text-align: center; }
     .closing-price-table td:nth-child(3), .closing-price-table td:nth-child(4) { white-space: nowrap; }
@@ -350,6 +375,7 @@
           <button id="investment-refresh-market" class="button secondary" type="button">Refresh FX Rates</button>
           <button class="button" type="button" data-closing-prices>Refresh Closing Prices</button>
           <button class="button secondary" type="button" data-price-import>Import Prices</button>
+          <button class="button secondary" type="button" data-nav="investment-activity">Investment Activity</button>
           <button id="investment-save-snapshot" class="button secondary" type="button">Save Snapshot</button>
           <button id="investment-resume-work" class="button secondary hidden" type="button">Return to working figures</button>
           <button class="button secondary hidden" type="button" data-correct-snapshot>Correct Snapshot</button>
@@ -396,6 +422,31 @@
             <div class="snapshot-list" id="investment-history"></div>
           </section>
         </div>
+        <section id="investment-activity" class="panel" aria-labelledby="investment-activity-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="investment-activity-title" tabindex="-1">Investment Activity</h2>
+              <p>Record trades and cash movements by account. Reconcile holdings and balances in the tracker.</p>
+            </div>
+            <div class="button-row">
+              <button id="activity-import" class="button secondary" type="button">Import Activity CSV</button>
+              <button id="activity-add" class="button" type="button">Add Entry</button>
+            </div>
+          </div>
+          <dl id="activity-totals" class="activity-totals hidden" aria-label="Recorded cash flows across all investment accounts, in SGD">
+            <div><dt>Deposits</dt><dd id="activity-deposits"></dd></div>
+            <div><dt>Withdrawals</dt><dd id="activity-withdrawals"></dd></div>
+            <div><dt>Net Contributions</dt><dd id="activity-contributions"></dd></div>
+          </dl>
+          <p id="activity-status" class="status" role="status"></p>
+          <p id="activity-empty" class="small muted">No investment activity recorded yet.</p>
+          <div id="activity-entries" class="table-wrap hidden" role="region" aria-label="Investment activity table" tabindex="0">
+            <table class="activity-table" aria-label="Recorded investment activity">
+              <thead><tr><th scope="col">Date</th><th scope="col">Activity</th><th scope="col">Account</th><th class="number" scope="col">Amount</th><th class="number" scope="col">SGD</th><th scope="col" aria-label="Actions"></th></tr></thead>
+              <tbody id="activity-rows"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -442,31 +493,41 @@
       </form>
     </dialog>
 
-    <dialog id="price-import-dialog" class="tracker-dialog" aria-labelledby="price-import-title" aria-describedby="price-import-date">
+    <dialog id="price-import-dialog" class="tracker-dialog csv-import-dialog" aria-labelledby="price-import-title" aria-describedby="price-import-date">
       <form id="price-import-form">
         <h2 id="price-import-title">Import Prices</h2>
         <p id="price-import-date" class="small muted"></p>
         <div class="field">
           <label for="price-import-file">Choose a prices CSV</label>
-          <input id="price-import-file" type="file" accept=".csv,text/csv" aria-describedby="price-import-format" autofocus>
-          <small id="price-import-format" class="muted">Use the columns date, ticker, price and currency.</small>
+          <input id="price-import-file" type="file" accept=".csv,text/csv" autofocus>
         </div>
-        <p id="price-import-summary" class="small muted" role="status"></p>
+        <div class="button-row csv-import-tools">
+          <button id="price-import-template" class="button secondary tiny" type="button">Download CSV Template</button>
+        </div>
+        <details class="csv-import-format small">
+          <summary>CSV format</summary>
+          <ul>
+            <li>Required columns are <code>date</code>, <code>ticker</code>, <code>price</code> and <code>currency</code>.</li>
+            <li>Use YYYY-MM-DD or month/day/year for the date. The tracker reviews rows for the working valuation date.</li>
+            <li>Use a positive price per unit and the holding’s three-letter currency code, such as <code>USD</code>.</li>
+          </ul>
+        </details>
         <p id="price-import-error" class="tracker-dialog-error small" role="alert"></p>
+        <p id="price-import-summary" class="small" role="status"></p>
         <div id="price-import-preview" class="hidden">
-          <div id="price-import-table-wrap" class="table-wrap">
-            <table class="snapshot-review-table price-import-table" aria-label="CSV price matches for working holdings">
-              <thead><tr><th scope="col">Holding</th><th scope="col">Current price</th><th scope="col">CSV price</th><th scope="col">Match</th></tr></thead>
+          <div id="price-import-table-wrap" class="table-wrap" role="region" aria-label="Price CSV review table" tabindex="0">
+            <table class="csv-review-table" aria-label="CSV price matches for working holdings">
+              <thead><tr><th scope="col">Holding</th><th class="number" scope="col">Current price</th><th class="number" scope="col">CSV price</th><th scope="col">Review</th></tr></thead>
               <tbody id="price-import-rows"></tbody>
             </table>
           </div>
-          <details id="price-import-details">
+          <details id="price-import-details" class="small">
             <summary>CSV rows to check</summary>
-            <ul id="price-import-issues" class="small"></ul>
+            <ul id="price-import-issues"></ul>
           </details>
         </div>
         <div class="button-row">
-          <button class="button secondary" type="button" data-close-tracker-dialog>Cancel</button>
+          <button class="button secondary" type="button" data-close-tracker-dialog>Close</button>
           <button class="button" id="price-import-apply" type="submit" disabled>Apply Prices</button>
         </div>
       </form>
@@ -489,6 +550,73 @@
         <div class="button-row">
           <button class="button secondary" type="button" data-close-tracker-dialog autofocus>Cancel</button>
           <button class="button" id="closing-prices-apply" type="submit" disabled>Apply Selected Prices</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="activity-editor" class="tracker-dialog" aria-labelledby="activity-editor-title">
+      <form id="activity-form">
+        <h2 id="activity-editor-title">Add Investment Activity</h2>
+        <p id="activity-editor-help" class="small muted"></p>
+        <div class="activity-fields">
+          <div class="field"><label for="activity-date">Date</label><input id="activity-date" name="date" type="date" required autofocus></div>
+          <div class="field"><label for="activity-type">Activity Type</label><select id="activity-type" name="type" required></select></div>
+          <div class="field"><label id="activity-account-label" for="activity-account">Investment Account</label><input id="activity-account" name="account" list="activity-accounts" required></div>
+          <div class="field hidden" id="activity-destination-field"><label for="activity-destination">To Investment Account</label><input id="activity-destination" name="toAccount" list="activity-accounts"></div>
+          <div class="field" id="activity-ticker-field"><label for="activity-ticker">Ticker or Instrument</label><input id="activity-ticker" name="ticker"></div>
+          <div class="field hidden" id="activity-units-field"><label for="activity-units">Units</label><input id="activity-units" name="units" type="number" min="0" step="any"></div>
+          <div class="field"><label for="activity-amount">Amount</label><input id="activity-amount" name="amount" type="number" min="0" step="any" inputmode="decimal"></div>
+          <div class="field"><label for="activity-currency">Currency</label><select id="activity-currency" name="currency" required></select></div>
+          <div class="field hidden" id="activity-fx-field"><label for="activity-fx">Exchange Rate to SGD</label><input id="activity-fx" name="fxToSgd" type="number" min="0" step="any" inputmode="decimal" aria-describedby="activity-fx-help"><small id="activity-fx-help" class="muted">SGD received for one unit of the transaction currency.</small></div>
+          <div class="field"><label for="activity-reference">Reference (optional)</label><input id="activity-reference" name="reference" aria-describedby="activity-reference-help"><small id="activity-reference-help" class="muted">Use a unique transaction ID within this account.</small></div>
+          <div class="field" id="activity-note-field"><label for="activity-note">Note (optional)</label><textarea id="activity-note" name="note" rows="2"></textarea></div>
+        </div>
+        <datalist id="activity-accounts"></datalist>
+        <p id="activity-editor-error" class="tracker-dialog-error small" role="alert"></p>
+        <div class="button-row" id="activity-editor-actions">
+          <button id="activity-delete" class="button danger hidden" type="button">Delete Entry</button>
+          <button class="button secondary" type="button" data-close-tracker-dialog>Cancel</button>
+          <button id="activity-save" class="button" type="submit">Save Entry</button>
+        </div>
+        <div class="hidden" id="activity-delete-review">
+          <p class="small">Delete this entry from the investment ledger?</p>
+          <div class="button-row">
+            <button id="activity-keep" class="button secondary" type="button">Keep Entry</button>
+            <button id="activity-delete-confirm" class="button danger" type="button">Delete Entry</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="activity-import-dialog" class="tracker-dialog csv-import-dialog" aria-labelledby="activity-import-title">
+      <form id="activity-import-form">
+        <h2 id="activity-import-title">Import Activity CSV</h2>
+        <p class="small muted">Review your transactions before adding them to the ledger.</p>
+        <div class="field"><label for="activity-file">Choose an activity CSV</label><input id="activity-file" type="file" accept=".csv,text/csv" autofocus></div>
+        <div class="button-row csv-import-tools" id="activity-import-tools">
+          <button id="activity-template" class="button secondary tiny" type="button">Download CSV Template</button>
+        </div>
+        <details class="csv-import-format small">
+          <summary>CSV format</summary>
+          <ul>
+            <li>Required columns are <code>date</code>, <code>type</code>, <code>account</code>, <code>currency</code> and <code>amount</code>. Use YYYY-MM-DD and positive amounts.</li>
+            <li>Types are <code>buy</code>, <code>sell</code>, <code>dividend</code>, <code>fee</code>, <code>deposit</code>, <code>withdrawal</code> and <code>transfer</code>.</li>
+            <li>Use <code>ticker</code> and <code>units</code> for trades or securities transfers. For a securities transfer, you can leave <code>currency</code> and <code>amount</code> blank.</li>
+            <li>Use <code>to_account</code> for the receiving investment account. Use <code>fx_to_sgd</code> for amounts in USD, EUR or GBP.</li>
+            <li>A <code>reference</code> identifies a transaction within an account and distinguishes identical trades. <code>note</code> is for any extra detail.</li>
+          </ul>
+        </details>
+        <p id="activity-import-error" class="tracker-dialog-error small" role="alert"></p>
+        <p id="activity-import-summary" class="small" role="status"></p>
+        <div id="activity-import-preview" class="table-wrap hidden" role="region" aria-label="Activity CSV review table" tabindex="0">
+          <table class="csv-review-table" aria-label="Activity CSV review">
+            <thead><tr><th scope="col">Line</th><th scope="col">Date</th><th scope="col">Activity</th><th scope="col">Account</th><th class="number" scope="col">Amount</th><th class="number" scope="col">SGD</th><th scope="col">Review</th></tr></thead>
+            <tbody id="activity-import-rows"></tbody>
+          </table>
+        </div>
+        <div class="button-row">
+          <button class="button secondary" type="button" data-close-tracker-dialog>Close</button>
+          <button id="activity-import-commit" class="button" type="submit" disabled>Import Ready Entries</button>
         </div>
       </form>
     </dialog>
@@ -617,6 +745,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     const CLOSING_PRICE_ORIGIN = "https://www.dolthub.com";
     const FX_RATES_URL = "https://api.frankfurter.dev/v2/rates";
     const TRACKER_KEY = "steady-compass-tracker-v1";
+    const ACTIVITY_KEY = TRACKER_KEY + "-investment-activity";
     const BLOG_DRAFT_KEY = "steady-compass-blog-drafts-v1";
     const MARKET_CACHE_KEY = "steady-compass-market-cache-v1";
     const FX_CURRENCIES = ["USD", "EUR", "GBP"];
@@ -1512,7 +1641,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       setMarketStatus(`Snapshot saved for ${dateLabel(date)}.`);
       return true;
     }
-    function readPriceCsv(source) {
+    function readCsv(source) {
       const csv = source.replace(/^\uFEFF/, "");
       // Read one field and its separator, allowing doubled quotes and line breaks inside quoted fields.
       const fieldPattern = /[ \t]*(?:"((?:[^"]|"")*)"|([^",\r\n]*))[ \t]*(,|\r\n|\r|\n|$)/y;
@@ -1541,12 +1670,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       return isoDate(result) ? result : "";
     }
     const priceQuoteKey = (ticker, currency) => `${currency}:${ticker}`;
+    const priceCsvColumns = ["date", "ticker", "price", "currency"];
     function parseMonthlyPrices(source, valuationDate) {
-      const [header, ...rows] = readPriceCsv(source);
+      const [header, ...rows] = readCsv(source);
       const columns = header?.values.map(value => value.toLowerCase()) || [];
-      const required = ["date", "ticker", "price", "currency"];
-      const [dateIndex, tickerIndex, priceIndex, currencyIndex] = required.map(name => columns.indexOf(name));
-      if (new Set(columns).size !== columns.length || required.some(name => !columns.includes(name))) {
+      const [dateIndex, tickerIndex, priceIndex, currencyIndex] = priceCsvColumns.map(name => columns.indexOf(name));
+      if (new Set(columns).size !== columns.length || priceCsvColumns.some(name => !columns.includes(name))) {
         throw new Error("The CSV needs one column each for date, ticker, price and currency.");
       }
       const quotes = new Map(), dates = new Set(), issues = [];
@@ -1666,7 +1795,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       priceImportRequest++;
       resetPriceImportPreview();
       $("#price-import-file").value = "";
-      $("#price-import-date").textContent = `Working valuation date · ${dateLabel(tracker.valuationDate)}`;
+      $("#price-import-date").textContent = `Review prices for ${dateLabel(tracker.valuationDate)} before updating the working figures.`;
       $("#price-import-dialog").showModal();
     }
     async function previewPriceImport(file) {
@@ -1693,9 +1822,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         $("#price-import-table-wrap").classList.toggle("hidden", !parsed.dateRows || !rows.length);
         $("#price-import-rows").innerHTML = rows.map(({ row, ticker, price, status }) =>
           `<tr><th scope="row">${escapeHTML(ticker || row.description || "Holding")}${ticker && row.description ? `<small>${escapeHTML(row.description)}</small>` : ""}</th>
-            <td>${escapeHTML(displayPrice(number(row.price), row.currency))}</td>
-            <td>${escapeHTML(displayPrice(price, row.currency))}</td>
-            <td class="${price === null ? "price-skipped" : ""}">${escapeHTML(status)}</td></tr>`
+            <td class="number">${escapeHTML(displayPrice(number(row.price), row.currency))}</td>
+            <td class="number">${escapeHTML(displayPrice(price, row.currency))}</td>
+            <td class="${price === null ? "price-skipped" : ""}"><strong>${escapeHTML(status)}</strong></td></tr>`
         ).join("");
         $("#price-import-details").classList.toggle("hidden", !issues.length);
         $("#price-import-details").open = false;
@@ -1924,8 +2053,425 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       renderTracker();
     }
     function downloadFile(filename, contents, type) { const blob = new Blob([contents], { type }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
+    const activityTypes = {
+      buy: "Buy", sell: "Sell", dividend: "Dividend", fee: "Fee",
+      deposit: "Deposit", withdrawal: "Withdrawal", transfer: "Transfer"
+    };
+    const activityRequiredColumns = ["date", "type", "account", "currency", "amount"];
+    const activityCsvColumns = [...activityRequiredColumns, "ticker", "units", "to_account", "fx_to_sgd", "reference", "note"];
+    const activityCsvFields = { to_account: "toAccount", fx_to_sgd: "fxToSgd" };
+    const activityAmount = new Intl.NumberFormat("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 8 });
+    const activityAccountKey = account => account.toLowerCase().replace(/\s+/g, " ");
+    const activityTrade = type => type === "buy" || type === "sell";
+    const activityUsesTicker = type => activityTrade(type) || ["dividend", "fee", "transfer"].includes(type);
+
+    function activityText(value) {
+      if (value == null) return "";
+      if (typeof value !== "string") throw new Error("Text fields need plain text.");
+      return value.trim();
+    }
+    function activityNumber(value, label) {
+      const text = typeof value === "number" ? String(value) : activityText(value);
+      const amount = /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
+      if (!positive(amount)) throw new Error(`Enter a positive ${label}.`);
+      return amount;
+    }
+    function activitySgdCents(entry) {
+      const cents = entry.amount * entry.fxToSgd * 100;
+      return Math.round(cents + Number.EPSILON * cents);
+    }
+    function parseActivityEntry(fields) {
+      const date = activityText(fields.date);
+      const type = activityText(fields.type).toLowerCase();
+      const account = activityText(fields.account);
+      const toAccount = activityText(fields.toAccount);
+      const ticker = activityText(fields.ticker).toUpperCase();
+      const units = fields.units == null || fields.units === "" ? null : activityNumber(fields.units, "number of units");
+      const transfer = type === "transfer";
+      if (!isoDate(date)) throw new Error("Use a valid date in YYYY-MM-DD format.");
+      if (!Object.hasOwn(activityTypes, type)) throw new Error("Choose a supported activity type.");
+      if (!account) throw new Error("Enter the investment account.");
+      if (transfer && (!toAccount || activityAccountKey(account) === activityAccountKey(toAccount))) {
+        throw new Error("Choose two different investment accounts for a transfer.");
+      }
+      if (!transfer && toAccount) throw new Error("A receiving account applies to transfers.");
+      if (ticker && !activityUsesTicker(type)) throw new Error("Record deposits and withdrawals as cash amounts.");
+      if (activityTrade(type) || (transfer && (ticker || units != null))) {
+        if (!ticker || units == null) throw new Error("Enter the ticker and units for a trade or securities transfer.");
+      } else if (units != null) {
+        throw new Error("Units apply to trades and securities transfers.");
+      }
+
+      const securitiesTransfer = transfer && units != null;
+      const hasAmount = fields.amount != null && fields.amount !== "";
+      const amount = securitiesTransfer && !hasAmount ? null : activityNumber(fields.amount, "amount");
+      const currency = amount == null ? "" : activityText(fields.currency).toUpperCase();
+      const hasFx = fields.fxToSgd != null && fields.fxToSgd !== "";
+      if (amount != null && !CURRENCIES.includes(currency)) throw new Error("Use SGD, USD, EUR or GBP.");
+      if (amount == null && hasFx) throw new Error("Enter an amount with the exchange rate.");
+      if (amount != null && currency !== "SGD" && !hasFx) throw new Error(`Enter the ${currency} to SGD exchange rate.`);
+      const fxToSgd = hasFx ? activityNumber(fields.fxToSgd, "exchange rate") : amount == null ? null : 1;
+      if (currency === "SGD" && fxToSgd !== 1) throw new Error("Use an exchange rate of 1 for SGD.");
+      const entry = { date, type, account, toAccount, ticker, units, currency, amount, fxToSgd,
+        reference: activityText(fields.reference), note: activityText(fields.note) };
+      if (amount != null && !Number.isSafeInteger(activitySgdCents(entry))) {
+        throw new Error("The SGD equivalent is too large to record.");
+      }
+      return entry;
+    }
+    function activityReference(entry) {
+      return entry.reference ? JSON.stringify([activityAccountKey(entry.account), entry.reference]) : "";
+    }
+    function activityFingerprint(entry) {
+      return JSON.stringify([entry.date, entry.type, activityAccountKey(entry.account), activityAccountKey(entry.toAccount),
+        entry.ticker, entry.units, entry.currency, entry.amount]);
+    }
+    function activityIndex(entries) {
+      const references = new Map(), details = new Set(), withoutReference = new Set();
+      function add(entry) {
+        const fingerprint = activityFingerprint(entry);
+        const reference = activityReference(entry);
+        details.add(fingerprint);
+        if (reference) references.set(reference, entry);
+        else withoutReference.add(fingerprint);
+      }
+      entries.forEach(add);
+      return {
+        add,
+        match(entry) {
+          const fingerprint = activityFingerprint(entry);
+          const reference = activityReference(entry);
+          const existing = references.get(reference);
+          if (existing && (activityFingerprint(existing) !== fingerprint || existing.fxToSgd !== entry.fxToSgd)) return "conflict";
+          if (existing || (reference ? withoutReference : details).has(fingerprint)) return "duplicate";
+          return "";
+        }
+      };
+    }
+    function parseActivityData(rows) {
+      if (!Array.isArray(rows)) throw new Error("Invalid investment activity.");
+      const ids = new Set(), references = new Set();
+      return rows.map(row => {
+        if (!row || typeof row.id !== "string" || !row.id.trim() || ids.has(row.id)) {
+          throw new Error("Invalid investment activity ID.");
+        }
+        const entry = { id: row.id, ...parseActivityEntry(row) };
+        const reference = activityReference(entry);
+        if (reference && references.has(reference)) throw new Error("Duplicate investment activity reference.");
+        ids.add(entry.id);
+        if (reference) references.add(reference);
+        return entry;
+      });
+    }
+    function readInvestmentActivity() {
+      try { return parseActivityData(JSON.parse(localStorage.getItem(ACTIVITY_KEY) ?? "[]")); }
+      catch { throw new Error("This browser could not read the investment activity."); }
+    }
+    function writeInvestmentActivity(entries) {
+      try { localStorage.setItem(ACTIVITY_KEY, JSON.stringify(entries)); }
+      catch { throw new Error("This browser could not save the investment activity. Check your browser storage and try again."); }
+    }
+    function withActivityLock(change) {
+      return navigator.locks ? navigator.locks.request(ACTIVITY_KEY, change) : change();
+    }
+    function parseActivityCsv(source) {
+      const [header, ...rows] = readCsv(source);
+      const columns = header?.values.map(value => value.toLowerCase()) || [];
+      if (new Set(columns).size !== columns.length || activityRequiredColumns.some(name => !columns.includes(name))) {
+        throw new Error("Use an activity CSV with one column each for date, type, account, currency and amount.");
+      }
+      return rows.map(({ line, values }) => {
+        if (values.length !== columns.length) return { line, error: "This row has a different number of columns from the header." };
+        const fields = Object.fromEntries(columns.map((column, index) =>
+          [Object.hasOwn(activityCsvFields, column) ? activityCsvFields[column] : column, values[index]]));
+        try { return { line, entry: parseActivityEntry(fields) }; }
+        catch (error) { return { line, error: error.message }; }
+      });
+    }
+    function reviewActivityCsv(rows, entries) {
+      const fileReferences = new Map();
+      for (const { entry } of rows) {
+        const reference = entry && activityReference(entry);
+        if (!reference) continue;
+        const details = JSON.stringify([activityFingerprint(entry), entry.fxToSgd]);
+        const previous = fileReferences.get(reference);
+        fileReferences.set(reference, previous === undefined || previous === details ? details : null);
+      }
+      const known = activityIndex(entries);
+      return rows.map(row => {
+        if (row.error) return { ...row, status: "invalid" };
+        if (fileReferences.get(activityReference(row.entry)) === null) {
+          return { ...row, status: "invalid", error: "This account and reference have conflicting rows in the CSV." };
+        }
+        const match = known.match(row.entry);
+        if (match === "conflict") return { ...row, status: "invalid", error: "This reference is already used for different details in this account." };
+        if (match === "duplicate") return { ...row, status: "duplicate" };
+        known.add(row.entry);
+        return { ...row, status: "ready" };
+      });
+    }
+
+    function activityRowCells(entry) {
+      const { ticker, units, currency, amount, account, toAccount, note, reference } = entry;
+      const details = [ticker, units == null ? "" : `${units.toLocaleString("en-SG", { maximumSignificantDigits: 12 })} ${units === 1 ? "unit" : "units"}`]
+        .filter(Boolean).join(" · ");
+      const referenceAndNote = [reference, note].filter(Boolean).join(" · ");
+      const outgoing = ["buy", "fee", "withdrawal"].includes(entry.type);
+      const accounts = toAccount ? `${account} → ${toAccount}` : account;
+      return `<td>${dateLabel(entry.date)}</td>
+        <td><strong>${activityTypes[entry.type]}</strong>${details ? `<small>${escapeHTML(details)}</small>` : ""}
+          ${referenceAndNote ? `<small>${escapeHTML(referenceAndNote)}</small>` : ""}</td>
+        <td>${escapeHTML(accounts)}</td>
+        <td class="number">${amount == null ? "—" : `${outgoing ? "−" : ""}${currency} ${activityAmount.format(amount)}`}</td>
+        <td class="number">${amount == null ? "—" : sgdMoney.format((outgoing ? -1 : 1) * activitySgdCents(entry) / 100)}</td>`;
+    }
+    function setActivityStatus(message, isError = false) {
+      const status = $("#activity-status");
+      status.textContent = message;
+      status.style.color = isError ? "var(--red)" : "";
+    }
+    function renderInvestmentActivity(message = "") {
+      let entries;
+      try { entries = readInvestmentActivity(); }
+      catch (error) {
+        $$("#activity-totals, #activity-entries, #activity-empty").forEach(element => element.classList.add("hidden"));
+        setActivityStatus(error.message, true);
+        return;
+      }
+      const contributions = { deposit: 0, withdrawal: 0 };
+      for (const entry of entries) {
+        if (Object.hasOwn(contributions, entry.type)) contributions[entry.type] += activitySgdCents(entry);
+      }
+      $("#activity-deposits").textContent = sgdMoney.format(contributions.deposit / 100);
+      $("#activity-withdrawals").textContent = sgdMoney.format(contributions.withdrawal / 100);
+      $("#activity-contributions").textContent = sgdMoney.format((contributions.deposit - contributions.withdrawal) / 100);
+      $("#activity-totals").classList.toggle("hidden", !entries.length);
+      $("#activity-entries").classList.toggle("hidden", !entries.length);
+      $("#activity-empty").classList.toggle("hidden", Boolean(entries.length));
+      $("#activity-rows").innerHTML = entries.sort((a, b) => b.date.localeCompare(a.date)).map(entry => {
+        const label = `Edit ${activityTypes[entry.type].toLowerCase()} for ${entry.account} on ${dateLabel(entry.date)}`;
+        return `<tr>${activityRowCells(entry)}
+          <td><button type="button" class="button secondary tiny" data-activity-edit="${escapeHTML(entry.id)}" aria-label="${escapeHTML(label)}">Edit</button></td></tr>`;
+      }).join("");
+      setActivityStatus(message);
+    }
+
+    let activityEditorState = null;
+    function updateActivityFields() {
+      const fields = $("#activity-form").elements;
+      const type = fields.type.value;
+      const transfer = type === "transfer";
+      const trade = activityTrade(type);
+      const needsFx = fields.currency.value !== "SGD" && (!transfer || fields.amount.value !== "");
+      for (const [name, visible, required] of [
+        ["toAccount", transfer, transfer], ["ticker", activityUsesTicker(type), trade],
+        ["units", trade || transfer, trade], ["fxToSgd", needsFx, needsFx]
+      ]) {
+        fields[name].closest(".field").classList.toggle("hidden", !visible);
+        fields[name].disabled = !visible;
+        fields[name].required = required;
+      }
+      fields.amount.required = !transfer;
+      $("#activity-account-label").textContent = transfer ? "From Investment Account" : "Investment Account";
+      $("#activity-editor-help").textContent = transfer
+        ? "Record both investment accounts. For a securities transfer, enter the ticker and units. The amount is optional."
+        : trade ? "Enter the gross trade amount. Record any itemised charges as a Fee entry."
+          : "Enter the transaction amount as a positive number in its original currency.";
+    }
+    function reviewActivityDeletion(show) {
+      $("#activity-delete-review").classList.toggle("hidden", !show);
+      $("#activity-editor-actions").classList.toggle("hidden", show);
+      $(".activity-fields", $("#activity-form")).inert = show;
+    }
+    function openActivityEditor(entryId) {
+      try {
+        const entries = readInvestmentActivity();
+        const original = entryId ? entries.find(entry => entry.id === entryId) : null;
+        if (entryId && !original) throw new Error("This entry has changed. Reopen it from the ledger.");
+        activityEditorState = { original };
+        const form = $("#activity-form");
+        form.reset();
+        const defaults = original || { date: todayISO(), type: "buy", currency: "SGD" };
+        for (const control of $$("input, select, textarea", form)) {
+          control.value = defaults[control.name] ?? "";
+        }
+        if (!form.elements.currency.value) form.elements.currency.value = "SGD";
+        if (form.elements.currency.value === "SGD") form.elements.fxToSgd.value = "";
+        const accounts = new Set(entries.flatMap(entry => [entry.account, entry.toAccount]).filter(Boolean));
+        $("#activity-accounts").innerHTML = [...accounts].sort().map(account => `<option value="${escapeHTML(account)}"></option>`).join("");
+        $("#activity-editor-title").textContent = original ? "Edit Investment Activity" : "Add Investment Activity";
+        $("#activity-editor-error").textContent = "";
+        $("#activity-delete").classList.toggle("hidden", !original);
+        reviewActivityDeletion(false);
+        updateActivityFields();
+        $("#activity-editor").showModal();
+      } catch (error) {
+        renderInvestmentActivity();
+        setActivityStatus(error.message, true);
+      }
+    }
+    async function saveActivityEditor(remove = false) {
+      const dialog = $("#activity-editor"), error = $("#activity-editor-error");
+      const submit = $("#activity-save"), confirmDelete = $("#activity-delete-confirm");
+      const state = activityEditorState;
+      if (!dialog.open || !state || submit.disabled) return;
+      error.textContent = "";
+      submit.disabled = confirmDelete.disabled = true;
+      try {
+        const { original } = state;
+        const changed = remove ? null : {
+          id: original?.id || id(), ...parseActivityEntry(Object.fromEntries(new FormData($("#activity-form"))))
+        };
+        const saved = await withActivityLock(() => {
+          if (!dialog.open || activityEditorState !== state) return false;
+          const entries = readInvestmentActivity();
+          const current = original && entries.find(entry => entry.id === original.id);
+          if (original && JSON.stringify(current) !== JSON.stringify(original)) {
+            throw new Error("This entry changed in another tab. Reopen it before making changes.");
+          }
+          const otherEntries = entries.filter(entry => entry.id !== original?.id);
+          if (changed) {
+            const match = activityIndex(otherEntries).match(changed);
+            if (match === "conflict") throw new Error("This reference is already in use for this account.");
+            if (match === "duplicate") throw new Error("This entry is already recorded. Use a distinct reference for a separate transaction.");
+          }
+          writeInvestmentActivity(remove ? otherEntries : [...otherEntries, changed]);
+          return true;
+        });
+        if (saved) {
+          dialog.close();
+          renderInvestmentActivity(remove ? "Entry deleted." : original ? "Entry updated." : "Entry added.");
+          const edit = changed && $$("[data-activity-edit]", $("#activity-rows")).find(button => button.dataset.activityEdit === changed.id);
+          if (original) (edit || $("#activity-add")).focus({ preventScroll: true });
+        }
+      } catch (problem) {
+        if (activityEditorState === state) error.textContent = problem.message;
+      } finally { submit.disabled = confirmDelete.disabled = false; }
+    }
+
+    let activityImportRequest = 0;
+    let activityImportPlan = null;
+    function renderActivityReview(rows, message = "") {
+      const ready = rows.filter(row => row.status === "ready").length;
+      const duplicates = rows.filter(row => row.status === "duplicate").length;
+      $("#activity-import-summary").textContent = message || (rows.length
+        ? `${ready} ready · ${duplicates} ${duplicates === 1 ? "duplicate" : "duplicates"} · ${rows.length - ready - duplicates} to check` : "");
+      $("#activity-import-preview").classList.toggle("hidden", !rows.length);
+      $("#activity-import-rows").innerHTML = rows.map(row => {
+        const labels = { ready: "Ready", duplicate: "Duplicate", invalid: "Check row" };
+        const detail = row.error || (row.status === "duplicate" ? "Already recorded or repeated in this CSV." : "");
+        return `<tr><td>${row.line}</td>${row.entry ? activityRowCells(row.entry) : '<td colspan="5">—</td>'}
+          <td><strong>${labels[row.status]}</strong>${detail ? `<small>${escapeHTML(detail)}</small>` : ""}</td></tr>`;
+      }).join("");
+      $("#activity-import-commit").disabled = !ready;
+    }
+    async function previewActivityCsv(file) {
+      const request = ++activityImportRequest;
+      const dialog = $("#activity-import-dialog");
+      activityImportPlan = null;
+      $("#activity-import-error").textContent = "";
+      renderActivityReview([], file ? "Reading CSV…" : "");
+      if (!file) return;
+      try {
+        const source = await file.text();
+        if (!dialog.open || request !== activityImportRequest) return;
+        const candidates = parseActivityCsv(source);
+        const review = reviewActivityCsv(candidates, readInvestmentActivity());
+        activityImportPlan = { candidates, review };
+        renderActivityReview(review, review.length ? "" : "This CSV has no activity rows.");
+      } catch (error) {
+        if (dialog.open && request === activityImportRequest) {
+          renderActivityReview([]);
+          $("#activity-import-error").textContent = error.message || "The CSV could not be read.";
+        }
+      }
+    }
+    async function importReviewedActivity() {
+      const dialog = $("#activity-import-dialog"), button = $("#activity-import-commit");
+      const plan = activityImportPlan;
+      if (button.disabled || !plan) return;
+      button.disabled = true;
+      $("#activity-import-error").textContent = "";
+      try {
+        const result = await withActivityLock(() => {
+          if (!dialog.open || activityImportPlan !== plan) return null;
+          const entries = readInvestmentActivity();
+          const review = reviewActivityCsv(plan.candidates, entries);
+          if (review.some((row, index) => row.status !== plan.review[index].status || row.error !== plan.review[index].error)) {
+            activityImportPlan = { candidates: plan.candidates, review };
+            renderActivityReview(review);
+            $("#activity-import-error").textContent = "The ledger changed in another tab. Review the updated CSV results.";
+            return null;
+          }
+          const ready = review.filter(row => row.status === "ready");
+          writeInvestmentActivity([...entries, ...ready.map(({ entry }) => ({ id: id(), ...entry }))]);
+          return ready.length;
+        });
+        if (result != null) {
+          dialog.close();
+          renderInvestmentActivity(`Imported ${result} ${result === 1 ? "entry" : "entries"}.`);
+        }
+      } catch (error) {
+        if (activityImportPlan === plan && dialog.open) {
+          $("#activity-import-error").textContent = error.message;
+          button.disabled = false;
+        }
+      }
+    }
+    function bindInvestmentActivity() {
+      const form = $("#activity-form");
+      form.elements.type.innerHTML = Object.entries(activityTypes).map(([type, label]) => `<option value="${type}">${label}</option>`).join("");
+      form.elements.currency.innerHTML = currencyOptions("SGD");
+      form.elements.type.addEventListener("change", updateActivityFields);
+      form.elements.currency.addEventListener("change", () => {
+        const original = activityEditorState?.original;
+        form.elements.fxToSgd.value = form.elements.currency.value === original?.currency && original.currency !== "SGD" ? original.fxToSgd : "";
+        updateActivityFields();
+      });
+      form.elements.amount.addEventListener("input", updateActivityFields);
+      $("#activity-add").addEventListener("click", () => openActivityEditor());
+      $("#activity-rows").addEventListener("click", event => {
+        const edit = event.target.closest("[data-activity-edit]");
+        if (edit) openActivityEditor(edit.dataset.activityEdit);
+      });
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        if ($("#activity-delete-review").classList.contains("hidden")) saveActivityEditor();
+      });
+      $("#activity-delete").addEventListener("click", () => {
+        $("#activity-editor-error").textContent = "";
+        reviewActivityDeletion(true);
+        $("#activity-keep").focus();
+      });
+      $("#activity-keep").addEventListener("click", () => {
+        reviewActivityDeletion(false);
+        $("#activity-delete").focus();
+      });
+      $("#activity-delete-confirm").addEventListener("click", () => saveActivityEditor(true));
+      $("#activity-import").addEventListener("click", () => {
+        $("#activity-file").value = "";
+        previewActivityCsv();
+        $("#activity-import-dialog").showModal();
+      });
+      $("#activity-file").addEventListener("change", event => previewActivityCsv(event.target.files?.[0]));
+      $("#activity-template").addEventListener("click", () =>
+        downloadFile("investment-activity-template.csv", activityCsvColumns.join(",") + "\r\n", "text/csv;charset=utf-8"));
+      $("#activity-import-form").addEventListener("submit", event => {
+        event.preventDefault();
+        importReviewedActivity();
+      });
+      window.addEventListener("storage", event => {
+        if (event.key === ACTIVITY_KEY || event.key === null) renderInvestmentActivity();
+      });
+      document.addEventListener("backup-restored", () => renderInvestmentActivity());
+      renderInvestmentActivity();
+    }
+
     function exportBackup() {
-      const backup = { version: 1, exportedAt: new Date().toISOString(), tracker };
+      let investmentActivity;
+      try { investmentActivity = readInvestmentActivity(); }
+      catch (error) { setMarketStatus(error.message, true); return; }
+      const backup = { version: 1, exportedAt: new Date().toISOString(), tracker, investmentActivity };
       // Preserve older browser-local drafts when an existing user moves a backup to another device.
       const savedPosts = safeRead(BLOG_DRAFT_KEY, null);
       if (Array.isArray(savedPosts)) backup.blogPosts = savedPosts;
@@ -2020,17 +2566,37 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         catch { throw new Error("The backup file is not valid JSON."); }
         validateBackup(data);
         const restored = normalizeTracker(data.tracker);
-        const replace = Object.hasOwn(data, "blogPosts") ? "tracker data and saved blog posts" : "tracker data";
-        if (!confirm(`Restore this backup and replace this browser’s ${replace}?`)) return;
-        const previous = localStorage.getItem(TRACKER_KEY);
-        localStorage.setItem(TRACKER_KEY, JSON.stringify(restored));
-        try {
-          if (Object.hasOwn(data, "blogPosts")) localStorage.setItem(BLOG_DRAFT_KEY, JSON.stringify(data.blogPosts));
-        } catch (error) {
-          if (previous == null) localStorage.removeItem(TRACKER_KEY);
-          else localStorage.setItem(TRACKER_KEY, previous);
-          throw error;
+        const replacements = [[TRACKER_KEY, JSON.stringify(restored)]];
+        const sections = ["tracker data"];
+        if (Object.hasOwn(data, "blogPosts")) {
+          sections.push("saved blog posts");
+          replacements.push([BLOG_DRAFT_KEY, JSON.stringify(data.blogPosts)]);
         }
+        if (Object.hasOwn(data, "investmentActivity")) {
+          let entries;
+          try { entries = parseActivityData(data.investmentActivity); }
+          catch { throw new Error("The backup contains invalid investment activity."); }
+          sections.push("investment activity");
+          replacements.push([ACTIVITY_KEY, JSON.stringify(entries)]);
+        }
+        const replace = new Intl.ListFormat("en-SG").format(sections);
+        if (!confirm(`Restore this backup and replace this browser’s ${replace}?`)) return;
+        await withActivityLock(() => {
+          const previous = replacements.map(([key]) => [key, localStorage.getItem(key)]);
+          let written = 0;
+          try {
+            for (const [key, value] of replacements) {
+              localStorage.setItem(key, value);
+              written++;
+            }
+          } catch (error) {
+            for (const [key, value] of previous.slice(0, written).reverse()) {
+              if (value == null) localStorage.removeItem(key);
+              else localStorage.setItem(key, value);
+            }
+            throw error;
+          }
+        });
         cancelMarketRefresh(); selectedSnapshot = null;
         tracker = restored;
         renderTracker();
@@ -2810,7 +3376,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
 
     function switchView(view) {
-      if (view === "etf") view = "investments";
+      const activity = view === "investment-activity";
+      if (activity || view === "etf") view = "investments";
       if (!document.getElementById(view + "-view")?.classList.contains("view")) view = "blog";
       $$(".view").forEach(section => section.classList.toggle("active", section.id === `${view}-view`));
       $$("[data-nav]").forEach(button => button.classList.toggle("active", button.dataset.nav === view));
@@ -2818,11 +3385,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (view === "investments") renderInvestmentTracker();
       if (view === "calculators") showCalculator(activeCalculator);
       if (view === "blog") { closeArticle(); renderBlog(); }
-      history.replaceState(null, "", `#${view}`);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      history.replaceState(null, "", activity ? "#investment-activity" : `#${view}`);
+      if (activity) {
+        $("#investment-activity-title").focus({ preventScroll: true });
+        $("#investment-activity").scrollIntoView();
+      } else window.scrollTo({ top: 0, behavior: "smooth" });
     }
     function bindEvents() {
       bindHistoricalCorrections();
+      bindInvestmentActivity();
       $("#comparison-dates").addEventListener("change", renderSnapshotComparison);
       $("#start-month-form").addEventListener("submit", event => {
         event.preventDefault();
@@ -2844,6 +3415,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         else $("#snapshot-review-error").textContent = "The snapshot could not be saved. Check your browser storage and try again.";
       });
       $("#price-import-file").addEventListener("change", event => previewPriceImport(event.target.files?.[0]));
+      $("#price-import-template").addEventListener("click", () =>
+        downloadFile("prices-template.csv", priceCsvColumns.join(",") + "\r\n", "text/csv;charset=utf-8"));
       $("#price-import-form").addEventListener("submit", event => {
         event.preventDefault();
         applyPriceImport();
