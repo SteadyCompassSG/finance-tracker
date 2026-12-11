@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-Vhr/2u/MxLsNJ2p0bibNQMs+qtrtH8czV45xXZUrGk8='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-1qKL8pwj/w1epniUNcGwlVfYnJQZYZSe7HJrJ17J0cs='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -206,6 +206,16 @@
     .closing-price-table input[type="checkbox"] { width: auto; margin: 0; }
     .closing-price-table td small { display: block; }
     #historical-correction-dialog { width: min(880px, calc(100% - 32px)); }
+    #snapshot-compare-dialog { width: min(900px, calc(100% - 32px)); }
+    .comparison-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .comparison-table { min-width: 435px; margin-top: 0; }
+    .comparison-table .number { white-space: nowrap; }
+    .comparison-total { background: var(--paper); }
+    #comparison-status:empty { display: none; }
+    .comparison-chart { position: relative; height: 250px; margin: 12px 0; }
+    .comparison-detail { margin-top: 16px; }
+    .comparison-detail summary { cursor: pointer; color: var(--blue); font-weight: 750; }
+    .comparison-detail .table-wrap { margin-top: 8px; }
     .snapshot-actions { margin: 6px 0; }
     .correction-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
     .correction-fields .field { min-width: 0; }
@@ -322,7 +332,7 @@
         </div>
         <aside class="stack">
           <section class="panel" aria-labelledby="fx-title"><div class="panel-head"><div><h2 id="fx-title">FX to SGD</h2><p>Daily reference rates from Frankfurter. You can enter your own rates.</p></div></div><div id="fx-grid" class="fx-grid"></div></section>
-          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net Worth History</h2><p>Saved valuations in SGD.</p></div></div><label for="history-metric">Measure</label><select id="history-metric"><option value="netWorth">Total Net Worth</option><option value="liquid">Liquid Net Worth</option><option value="cpf">Total CPF</option><option value="liabilities">Total Liabilities</option><option value="equities">Equities, ETFs &amp; Crypto</option><option value="bonds">Bonds, T-Bills &amp; SSB</option><option value="investments">Combined Investments</option></select><div class="chart-box"><canvas id="history-chart" aria-label="Net Worth History line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
+          <section class="panel" aria-labelledby="chart-title"><div class="panel-head"><div><h2 id="chart-title">Net Worth History</h2><p>Saved valuations in SGD.</p></div><button class="button secondary tiny" type="button" data-compare-snapshots>Compare Snapshots</button></div><label for="history-metric">Measure</label><select id="history-metric"><option value="netWorth">Total Net Worth</option><option value="liquid">Liquid Net Worth</option><option value="cpf">Total CPF</option><option value="liabilities">Total Liabilities</option><option value="equities">Equities, ETFs &amp; Crypto</option><option value="bonds">Bonds, T-Bills &amp; SSB</option><option value="investments">Combined Investments</option></select><div class="chart-box"><canvas id="history-chart" aria-label="Net Worth History line chart"></canvas><div id="chart-empty" class="empty-chart">Save your first snapshot to begin a history.</div></div></section>
           <section class="panel" aria-labelledby="snapshot-title"><div class="panel-head"><div><h2 id="snapshot-title">Snapshots</h2><p>Select a saved date to view its figures.</p></div><button id="save-snapshot" class="button tiny">Save Snapshot</button></div><div id="snapshot-list" class="snapshot-list"></div></section>
         </aside>
       </div>
@@ -481,6 +491,40 @@
           <button class="button" id="closing-prices-apply" type="submit" disabled>Apply Selected Prices</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="snapshot-compare-dialog" class="tracker-dialog" aria-labelledby="snapshot-compare-title">
+      <h2 id="snapshot-compare-title">Compare Snapshots</h2>
+      <div id="comparison-dates" class="comparison-dates">
+        <div class="field"><label for="comparison-from">From</label><select id="comparison-from" autofocus></select></div>
+        <div class="field"><label for="comparison-to">To</label><select id="comparison-to"></select></div>
+      </div>
+      <p id="comparison-status" class="small muted" role="status"></p>
+      <div id="comparison-results" class="hidden">
+        <div class="table-wrap"><table class="snapshot-review-table comparison-table" aria-label="Snapshot totals in SGD">
+          <thead><tr><th scope="col">Measure</th><th scope="col" class="number" data-comparison-from></th><th scope="col" class="number" data-comparison-to></th><th scope="col" class="number">Change (SGD)</th></tr></thead>
+          <tbody id="comparison-totals"></tbody>
+        </table></div>
+        <section id="comparison-drivers" class="hidden" aria-labelledby="comparison-drivers-title">
+          <h3 id="comparison-drivers-title">What Changed Net Worth</h3>
+          <p class="small muted">Each step shows its contribution in SGD. A decrease in debt adds to net worth.</p>
+          <div id="comparison-chart-box" class="comparison-chart hidden"><canvas id="comparison-chart" role="img" aria-label="Waterfall of contributions to net worth change. The exact figures are in the table below."></canvas></div>
+          <div class="table-wrap"><table class="snapshot-review-table comparison-table" aria-label="Contributions to net worth change in SGD">
+            <thead><tr><th scope="col">Category</th><th scope="col" class="number" data-comparison-from></th><th scope="col" class="number" data-comparison-to></th><th scope="col" class="number">Contribution (SGD)</th></tr></thead>
+            <tbody id="comparison-contributions"></tbody>
+          </table></div>
+          <details id="comparison-investments" class="comparison-detail">
+            <summary>Investment Changes by Holding</summary>
+            <p class="small muted">Values use the units, prices and exchange rates saved for each date.</p>
+            <p id="comparison-investment-empty" class="small muted hidden">There are no investment holdings with units in these snapshots.</p>
+            <div id="comparison-investment-table" class="table-wrap"><table class="snapshot-review-table comparison-table" aria-label="Investment value changes by holding in SGD">
+              <thead><tr><th scope="col">Holding</th><th scope="col" class="number" data-comparison-from></th><th scope="col" class="number" data-comparison-to></th><th scope="col" class="number">Change (SGD)</th></tr></thead>
+              <tbody id="comparison-holdings"></tbody>
+            </table></div>
+          </details>
+        </section>
+      </div>
+      <div class="button-row"><button class="button secondary" type="button" data-close-tracker-dialog>Close</button></div>
     </dialog>
 
     <dialog id="historical-correction-dialog" class="tracker-dialog" aria-labelledby="historical-correction-title" aria-describedby="historical-correction-date">
@@ -996,6 +1040,139 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         const value = historyValue(row, metric);
         return `<button class="snapshot" data-snapshot="${escapeHTML(row.date)}"><div><strong>${dateLabel(row.date)}</strong><br><small>${row.positions ? "Saved breakdown" : "Total only"}</small></div><strong>${value == null ? "—" : money(value)}</strong></button>`;
       }).join("") : `<div class="muted small">No snapshots yet. Save one after updating your figures.</div>`;
+    }
+    const comparisonCategories = {
+      cash: "Cash & Bank", investments: "Investments", cpf: "CPF", srs: "SRS Cash",
+      property: "Property", other: "Other Assets", liabilities: "Liabilities"
+    };
+    const comparisonCents = value => Math.round(value * 100) || 0;
+    function netWorthCategories(book) {
+      const values = {
+        cash: 0, investments: investmentTotals(book).investments,
+        cpf: ["oa", "sa", "ma", "ra"].reduce((sum, key) => sum + number(book.balances[key]), 0),
+        srs: number(book.balances.srs), property: 0, other: 0, liabilities: -totals(book).liabilities
+      };
+      for (const account of book.accounts) {
+        values[account.type === "property" ? "property" : "cash"] += number(account.amount);
+      }
+      for (const row of book.assets) {
+        const category = assetCategory(row);
+        let key = category;
+        if (["oa", "sa", "ma", "ra", "otherCpf"].includes(category)) key = "cpf";
+        if (category === "bond") key = "investments";
+        values[key] += sgdValue(row, book);
+      }
+      return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, comparisonCents(value)]));
+    }
+    function comparisonRow(label, before, after, { total = false, detail = "" } = {}) {
+      const value = amount => amount == null ? "—" : sgdMoney.format(amount / 100);
+      const change = before == null || after == null ? null : after - before;
+      return `<tr${total ? ' class="comparison-total"' : ""}><th scope="row">${escapeHTML(label)}${detail ? `<small>${escapeHTML(detail)}</small>` : ""}</th>
+        <td class="number">${value(before)}</td><td class="number">${value(after)}</td>
+        <td class="number ${change > 0 ? "gain-positive" : change < 0 ? "gain-negative" : ""}"><strong>${change == null ? "—" : signedSGDMoney.format(change / 100)}</strong></td></tr>`;
+    }
+    function renderComparisonWaterfall(drivers, totalChange) {
+      const canvas = $("#comparison-chart");
+      window.Chart?.getChart(canvas)?.destroy();
+      const changed = drivers.filter(row => row.change);
+      $("#comparison-chart-box").classList.toggle("hidden", !changed.length || !window.Chart);
+      if (!changed.length || !window.Chart) return;
+      let running = 0;
+      const data = changed.map(row => {
+        const start = running;
+        running += row.change;
+        return [start / 100, running / 100];
+      });
+      data.push([0, totalChange / 100]);
+      const changes = [...changed.map(row => row.change), totalChange];
+      new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: [...changed.map(row => row.label), "Total Change"],
+          datasets: [{ data, backgroundColor: [...changed.map(row => row.change > 0 ? "#0f766e" : "#b42333"), "#275da8"], borderRadius: 3 }]
+        },
+        options: {
+          indexAxis: "y", responsive: true, maintainAspectRatio: false,
+          animation: false,
+          scales: { x: { beginAtZero: true, ticks: { callback: value => money(value), maxTicksLimit: 5 } }, y: { grid: { display: false } } },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => signedSGDMoney.format(changes[item.dataIndex] / 100) } } }
+        }
+      });
+    }
+    function renderComparedHoldings(before, after) {
+      const positions = book => new Map(investmentPositions(book).filter(item => item.units).map(item => {
+        const { row, section } = item;
+        const key = JSON.stringify([section, row.id, row.currency, (row.ticker || "").trim().toUpperCase()]);
+        return [key, item];
+      }));
+      const start = positions(before), end = positions(after);
+      const rows = [...new Set([...start.keys(), ...end.keys()])].map(key => {
+        const from = start.get(key), to = end.get(key), { row, section } = to || from;
+        const amount = item => !item ? 0 : item.value == null ? null : comparisonCents(item.value);
+        const opening = amount(from), closing = amount(to);
+        const name = holdingName(row, section);
+        const detail = [
+          row.description !== name ? row.description : "",
+          section === "bonds" ? "Fixed income" : row.currency,
+          opening == null || closing == null ? "Unpriced on a selected date" : ""
+        ].filter(Boolean).join(" · ");
+        return { name, detail, opening, closing, size: opening == null || closing == null ? -1 : Math.abs(closing - opening) };
+      }).sort((left, right) => right.size - left.size || left.name.localeCompare(right.name));
+      $("#comparison-holdings").innerHTML = rows.map(row => comparisonRow(row.name, row.opening, row.closing, { detail: row.detail })).join("");
+      $("#comparison-investment-empty").classList.toggle("hidden", rows.length > 0);
+      $("#comparison-investment-table").classList.toggle("hidden", rows.length === 0);
+    }
+    function renderSnapshotComparison() {
+      const from = tracker.snapshots.find(row => row.date === $("#comparison-from").value);
+      const to = tracker.snapshots.find(row => row.date === $("#comparison-to").value);
+      const status = $("#comparison-status");
+      const comparable = Boolean(from && to && from.date !== to.date);
+      $("#comparison-results").classList.toggle("hidden", !comparable);
+      if (!comparable) {
+        status.textContent = !from || !to ? "Save at least two snapshots to compare." : "Choose two different snapshot dates.";
+        return;
+      }
+      $$("[data-comparison-from]").forEach(cell => cell.textContent = dateLabel(from.date));
+      $$("[data-comparison-to]").forEach(cell => cell.textContent = dateLabel(to.date));
+      const amount = (snapshot, key, calculated) => {
+        const value = historyValue(snapshot, key) ?? calculated?.[key];
+        return Number.isFinite(value) ? comparisonCents(value) : null;
+      };
+      const opening = from.positions ? totals(from.positions) : null;
+      const closing = to.positions ? totals(to.positions) : null;
+      const startNet = amount(from, "netWorth", opening), endNet = amount(to, "netWorth", closing);
+      $("#comparison-totals").innerHTML = Object.entries(metricLabels).map(([key, label]) =>
+        comparisonRow(label, amount(from, key, opening), amount(to, key, closing), { total: key === "netWorth" })).join("");
+      const hasBreakdown = Boolean(opening && closing);
+      $("#comparison-drivers").classList.toggle("hidden", !hasBreakdown);
+      status.textContent = hasBreakdown ? "" : "The table shows the saved totals for these dates. Select two snapshots with saved breakdowns to see the drivers.";
+      if (!hasBreakdown) return;
+
+      const before = netWorthCategories(from.positions), after = netWorthCategories(to.positions);
+      const drivers = Object.entries(comparisonCategories).map(([key, label]) =>
+        ({ label, before: before[key], after: after[key], change: after[key] - before[key] }));
+      const differenceFrom = startNet - drivers.reduce((sum, row) => sum + row.before, 0);
+      const differenceTo = endNet - drivers.reduce((sum, row) => sum + row.after, 0);
+      if (differenceFrom || differenceTo) {
+        drivers.push({ label: "Difference in Saved Totals", before: differenceFrom, after: differenceTo, change: differenceTo - differenceFrom });
+      }
+      drivers.sort((left, right) => Math.abs(right.change) - Math.abs(left.change));
+      $("#comparison-contributions").innerHTML = drivers.map(row => comparisonRow(row.label, row.before, row.after)).join("")
+        + comparisonRow("Total Net Worth", startNet, endNet, { total: true });
+      renderComparisonWaterfall(drivers, endNet - startNet);
+      renderComparedHoldings(from.positions, to.positions);
+    }
+    function openSnapshotComparison() {
+      const dates = [...new Set(tracker.snapshots.map(row => row.date).filter(isoDate))].sort();
+      const options = dates.map(date => `<option value="${date}">${dateLabel(date)}</option>`).join("");
+      $("#comparison-from").innerHTML = options;
+      $("#comparison-to").innerHTML = options;
+      $("#comparison-dates").classList.toggle("hidden", dates.length < 2);
+      $("#comparison-from").value = dates.at(-2) || "";
+      $("#comparison-to").value = dates.at(-1) || "";
+      $("#comparison-investments").open = false;
+      $("#snapshot-compare-dialog").showModal();
+      renderSnapshotComparison();
     }
     function addTrackerRow(section, fromInvestments) {
       if (selectedSnapshot) return;
@@ -2646,6 +2823,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
     function bindEvents() {
       bindHistoricalCorrections();
+      $("#comparison-dates").addEventListener("change", renderSnapshotComparison);
       $("#start-month-form").addEventListener("submit", event => {
         event.preventDefault();
         const date = $("#new-month-date").value;
@@ -2690,6 +2868,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (event.target.closest("[data-price-import]")) { openPriceImport(); return; }
         if (event.target.closest("[data-closing-prices]")) { openClosingPrices(); return; }
         if (event.target.closest("[data-correct-snapshot]")) { openHistoricalCorrection(); return; }
+        if (event.target.closest("[data-compare-snapshots]")) { openSnapshotComparison(); return; }
         if (event.target.closest("[data-undo-correction]")) { undoHistoricalCorrection(); return; }
         const snapshot = event.target.closest("[data-snapshot]");
         if (snapshot) { selectValuation(snapshot.dataset.snapshot); return; }
