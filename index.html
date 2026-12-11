@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-Mrekps3fx+yZY2yxVa9bBqhcOyv8piv1OmtFpa5Q4BU='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-Axf0+WpnSRzG1r66/8v14hh6BYdI6Ayk8CUoFUVUsyM='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -200,6 +200,21 @@
     #price-import-details ul { margin: 8px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
     .price-import-table td:not(:last-child) { white-space: nowrap; }
     .price-import-table .price-skipped { color: var(--amber); }
+    #historical-correction-dialog { width: min(880px, calc(100% - 32px)); }
+    .snapshot-actions { margin: 6px 0; }
+    .correction-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .correction-fields .field { min-width: 0; }
+    .correction-editor fieldset { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
+    .correction-date-tools { align-items: end; display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 8px; }
+    .correction-date-tools .field { min-width: 0; }
+    .correction-dates { min-width: 340px; }
+    .correction-dates input[type="checkbox"] { width: auto; margin: 0 6px 0 0; vertical-align: middle; }
+    .correction-dates input[type="number"] { min-width: 110px; }
+    .correction-dates label { white-space: nowrap; }
+    .correction-review-table { min-width: 480px; }
+    @media (max-width: 430px) {
+      .correction-fields { grid-template-columns: minmax(0, 1fr); }
+    }
     @media (max-width: 660px) {
       #investment-metrics, .investment-breakdown { grid-template-columns: 1fr; }
       .investment-toolbar { align-items: start; }
@@ -263,7 +278,11 @@
           <input id="backup-file" class="hidden" type="file" accept="application/json,.json">
         </div>
       </div>
-      <button id="resume-work" class="button secondary hidden">Return to working figures</button>
+      <div class="button-row snapshot-actions">
+        <button id="resume-work" class="button secondary hidden" type="button">Return to working figures</button>
+        <button class="button secondary hidden" type="button" data-correct-snapshot>Correct Snapshot</button>
+        <button class="button quiet hidden" type="button" data-undo-correction>Undo Last Correction</button>
+      </div>
       <div id="market-status" class="status" role="status"></div>
       <div id="metric-grid" class="metric-grid"></div>
 
@@ -316,6 +335,8 @@
           <button class="button secondary" type="button" data-price-import>Import Prices</button>
           <button id="investment-save-snapshot" class="button secondary" type="button">Save Snapshot</button>
           <button id="investment-resume-work" class="button secondary hidden" type="button">Return to working figures</button>
+          <button class="button secondary hidden" type="button" data-correct-snapshot>Correct Snapshot</button>
+          <button class="button quiet hidden" type="button" data-undo-correction>Undo Last Correction</button>
         </div>
       </div>
       <div id="investment-market-status" class="status" role="status"></div>
@@ -430,6 +451,61 @@
         <div class="button-row">
           <button class="button secondary" type="button" data-close-tracker-dialog>Cancel</button>
           <button class="button" id="price-import-apply" type="submit" disabled>Apply Prices</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="historical-correction-dialog" class="tracker-dialog" aria-labelledby="historical-correction-title" aria-describedby="historical-correction-date">
+      <form id="historical-correction-form" class="correction-editor">
+        <h2 id="historical-correction-title">Correct Snapshot</h2>
+        <p id="historical-correction-date" class="small muted"></p>
+        <div id="historical-correction-editor">
+          <div class="field">
+            <label for="historical-correction-mode">Correction scope</label>
+            <select id="historical-correction-mode" autofocus>
+              <option value="single">Correct this month</option>
+              <option value="bulk">Update a holding across months</option>
+            </select>
+          </div>
+          <fieldset id="single-correction">
+            <div class="field"><label for="single-correction-entry">Entry to correct</label><select id="single-correction-entry"></select></div>
+            <div id="single-correction-fields" class="correction-fields"></div>
+          </fieldset>
+          <fieldset id="bulk-correction" class="hidden" disabled>
+            <div class="correction-fields">
+              <div class="field"><label for="bulk-correction-entry">Holding or other asset</label><select id="bulk-correction-entry"></select></div>
+              <div class="field"><label for="bulk-correction-change">Change</label><select id="bulk-correction-change"></select></div>
+            </div>
+            <div id="bulk-correction-fields" class="correction-fields"></div>
+            <div id="bulk-correction-dates" class="hidden">
+              <div class="correction-date-tools">
+                <button class="button quiet tiny" type="button" id="select-all-correction-dates">Select All Matching Months</button>
+                <div class="field"><label for="correction-range-from">From</label><input type="date" id="correction-range-from"></div>
+                <div class="field"><label for="correction-range-to">To</label><input type="date" id="correction-range-to"></div>
+                <button class="button quiet tiny" type="button" id="select-correction-range">Select Date Range</button>
+              </div>
+              <p id="bulk-correction-summary" class="small muted" role="status"></p>
+              <div class="table-wrap"><table class="snapshot-review-table correction-dates" aria-label="Historical snapshots to update">
+                <thead id="bulk-correction-head"></thead><tbody id="bulk-correction-rows"></tbody>
+              </table></div>
+            </div>
+          </fieldset>
+        </div>
+        <div id="historical-correction-review" class="hidden">
+          <h3>Review Corrections</h3>
+          <p id="historical-correction-summary" class="small muted"></p>
+          <div class="table-wrap"><table class="snapshot-review-table correction-review-table" aria-label="Before and after snapshot totals">
+            <thead><tr><th scope="col">Snapshot</th><th scope="col">Change</th><th scope="col">Investments</th><th scope="col">Net worth</th></tr></thead>
+            <tbody id="historical-correction-preview"></tbody>
+          </table></div>
+          <dl id="historical-correction-metrics" class="snapshot-review-totals hidden"></dl>
+        </div>
+        <p id="historical-correction-error" class="tracker-dialog-error small" role="alert"></p>
+        <div class="button-row">
+          <button class="button secondary" type="button" data-close-tracker-dialog>Cancel</button>
+          <button class="button secondary hidden" id="edit-corrections" type="button">Back to Editing</button>
+          <button class="button" id="review-corrections" type="submit">Review Corrections</button>
+          <button class="button hidden" id="save-corrections" type="submit">Save Corrections</button>
         </div>
       </form>
     </dialog>
@@ -759,6 +835,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       $("#investment-refresh-market").disabled = disabled;
       $("#investment-save-snapshot").disabled = disabled;
       $$("[data-price-import]").forEach(button => button.disabled = disabled);
+      $$("[data-correct-snapshot]").forEach(button => button.classList.toggle("hidden", !selectedSnapshot?.positions));
+      $$("[data-undo-correction]").forEach(button => {
+        button.classList.toggle("hidden", !tracker.snapshotCorrectionUndo?.length);
+        button.disabled = Boolean(marketRequest);
+      });
       if (selectedSnapshot) {
         setMarketStatus(selectedSnapshot.positions ? "Viewing saved balances, prices and exchange rates for " + dateLabel(selectedSnapshot.date) + "." : "This older snapshot contains only total net worth. No breakdown was recorded.");
       } else {
@@ -1567,6 +1648,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           && (!Object.hasOwn(quote, "manual") || typeof quote.manual === "boolean")), `${section} exchange-rate dates`);
       }
     }
+    function checkBackupSnapshot(snapshot) {
+      checkBackup(isBackupObject(snapshot) && isoDate(snapshot.date)
+        && Object.keys(metricLabels).every(metric => snapshot[metric] == null || Number.isFinite(snapshot[metric])), "snapshot history");
+      if (snapshot.positions != null) checkBackupBook(snapshot.positions, "snapshot holdings", true);
+    }
     function validateBackup(data) {
       if (!isBackupObject(data) || !isBackupObject(data.tracker)) throw new Error("That is not a Steady Compass backup.");
       if (Object.hasOwn(data, "version") && data.version !== 1) throw new Error("This backup version is unsupported.");
@@ -1576,10 +1662,17 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       checkBackupBook(book, "tracker");
       if (Object.hasOwn(book, "snapshots")) {
         checkBackup(Array.isArray(book.snapshots), "snapshot history");
-        for (const snapshot of book.snapshots) {
-          checkBackup(isBackupObject(snapshot) && isoDate(snapshot.date)
-            && Object.keys(metricLabels).every(metric => snapshot[metric] == null || Number.isFinite(snapshot[metric])), "snapshot history");
-          if (snapshot.positions != null) checkBackupBook(snapshot.positions, "snapshot holdings", true);
+        book.snapshots.forEach(checkBackupSnapshot);
+      }
+      if (Object.hasOwn(book, "snapshotCorrectionUndo")) {
+        checkBackup(Array.isArray(book.snapshotCorrectionUndo), "snapshot recovery history");
+        const dates = new Set();
+        for (const pair of book.snapshotCorrectionUndo) {
+          checkBackup(isBackupObject(pair) && isBackupObject(pair.before?.positions) && isBackupObject(pair.after?.positions)
+            && pair.before.date === pair.after.date && !dates.has(pair.before.date), "snapshot recovery history");
+          dates.add(pair.before.date);
+          checkBackupSnapshot(pair.before);
+          checkBackupSnapshot(pair.after);
         }
       }
       if (Object.hasOwn(data, "blogPosts")) {
@@ -1614,6 +1707,375 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         document.dispatchEvent(new Event("backup-restored"));
         setMarketStatus("Backup imported successfully.");
       } catch (error) { setMarketStatus(error.message || "Could not import that file.", true); }
+    }
+
+    const historicalGroups = {
+      holdings: "Equities, ETFs & Crypto",
+      bonds: "Fixed income",
+      accounts: "Cash, bank accounts & property",
+      balances: "CPF & SRS",
+      assets: "Other assets",
+      liabilities: "Liabilities"
+    };
+    const historicalFields = {
+      holdings: [["ticker", "Ticker"], ["description", "Description"], ["assetClass", "Type", "holdingType"],
+        ["quantity", "Units", "number"], ["price", "Price per unit", "number"], ["currency", "Currency", "currency"]],
+      bonds: [["label", "Holding name"], ["quantity", "Units", "number"], ["price", "Price per unit", "number"], ["currency", "Currency", "currency"]],
+      accounts: [["name", "Account name"], ["amount", "Amount in SGD", "number"]],
+      assets: [["label", "Item"], ["type", "Type"], ["amount", "Amount", "number"], ["currency", "Currency", "currency"]],
+      liabilities: [["label", "Item"], ["amount", "Outstanding balance", "number"], ["currency", "Currency", "currency"]]
+    };
+    const holdingCorrectionSections = ["holdings", "bonds", "assets"];
+    let historicalCorrection = null;
+
+    function historicalEntries(book, sections = Object.keys(historicalGroups)) {
+      const entries = new Map();
+      if (!book) return entries;
+      for (const section of sections) {
+        if (section === "balances") {
+          for (const [key, label] of Object.entries(balanceLabels)) {
+            entries.set(`balances:${key}`, { section, label, values: book.balances, fields: [[key, "Amount in SGD", "number"]] });
+          }
+          continue;
+        }
+        for (const values of book[section] || []) {
+          const label = section === "holdings"
+            ? [values.ticker, values.description].filter(Boolean).join(" · ") || "Unnamed holding"
+            : values.name || values.label || "Unnamed entry";
+          entries.set(`${section}:${values.id}`, { section, label, values, fields: historicalFields[section] });
+        }
+      }
+      return entries;
+    }
+    const historicalHoldingTypes = { unclassified: "Unclassified", ...holdingTypes };
+    const historicalTypeLabel = type => Object.hasOwn(holdingTypes, type) ? holdingTypes[type] : "Unclassified";
+
+    function historicalEntryOptions(entries) {
+      return Object.entries(historicalGroups).map(([section, label]) => {
+        const options = [...entries].filter(([, entry]) => entry.section === section);
+        if (!options.length) return "";
+        return `<optgroup label="${escapeHTML(label)}">${options.map(([key, entry]) =>
+          `<option value="${escapeHTML(key)}">${escapeHTML(entry.label)}</option>`
+        ).join("")}</optgroup>`;
+      }).join("");
+    }
+    function historicalTypeSelect(id, value, placeholder = "") {
+      const options = Object.entries(historicalHoldingTypes).map(([key, label]) =>
+        `<option value="${key}" ${key === value ? "selected" : ""}>${label}</option>`
+      ).join("");
+      return `<div class="field"><label for="${id}">Type</label><select id="${id}" required>${placeholder
+        ? `<option value="">${placeholder}</option>` : ""}${options}</select></div>`;
+    }
+    function renderSingleCorrectionFields() {
+      const entry = historicalCorrection.singleEntries.get($("#single-correction-entry").value);
+      $("#single-correction-fields").innerHTML = entry ? entry.fields.map(([key, label, type]) => {
+        const id = `historical-field-${key}`;
+        const value = entry.values[key];
+        if (type === "holdingType") return historicalTypeSelect(id, Object.hasOwn(holdingTypes, value) ? value : "unclassified");
+        const control = type === "currency" ? `<select id="${id}">${currencyOptions(value)}</select>`
+          : type === "number" ? `<input id="${id}" type="number" step="any" value="${number(value)}" required>`
+          : `<input id="${id}" value="${escapeHTML(value)}">`;
+        return `<div class="field"><label for="${id}">${label}</label>${control}</div>`;
+      }).join("") : "";
+    }
+    function setHistoricalCorrectionView(reviewing) {
+      const bulk = $("#historical-correction-mode").value === "bulk";
+      $("#historical-correction-editor").classList.toggle("hidden", reviewing);
+      $("#historical-correction-review").classList.toggle("hidden", !reviewing);
+      $("#historical-correction-mode").disabled = reviewing;
+      $("#single-correction").classList.toggle("hidden", bulk);
+      $("#single-correction").disabled = reviewing || bulk;
+      $("#bulk-correction").classList.toggle("hidden", !bulk);
+      $("#bulk-correction").disabled = reviewing || !bulk;
+      $("#review-corrections").classList.toggle("hidden", reviewing);
+      $("#review-corrections").disabled = reviewing;
+      $("#edit-corrections").classList.toggle("hidden", !reviewing);
+      $("#save-corrections").classList.toggle("hidden", !reviewing);
+      $("#save-corrections").disabled = !reviewing;
+      $("#historical-correction-error").textContent = "";
+    }
+    function openHistoricalCorrection() {
+      if (!selectedSnapshot?.positions) return;
+      const original = selectedSnapshot;
+      const draft = structuredClone(original.positions);
+      const snapshots = [...tracker.snapshots].sort((a, b) => b.date.localeCompare(a.date));
+      const singleEntries = historicalEntries(draft);
+      const bulkEntries = new Map();
+      for (const snapshot of snapshots) {
+        for (const [key, entry] of historicalEntries(snapshot.positions, holdingCorrectionSections)) {
+          if (!bulkEntries.has(key)) bulkEntries.set(key, entry);
+        }
+      }
+      historicalCorrection = { original, draft, snapshots, singleEntries, bulkEntries, plan: [] };
+      $("#historical-correction-date").textContent = `Saved valuation for ${dateLabel(original.date)}`;
+      $("#historical-correction-mode").value = "single";
+      $("#single-correction-entry").innerHTML = historicalEntryOptions(singleEntries);
+      $("#bulk-correction-entry").innerHTML = '<option value="">Choose a holding</option>' + historicalEntryOptions(bulkEntries);
+      $("#correction-range-from").value = snapshots.at(-1).date;
+      $("#correction-range-to").value = snapshots[0].date;
+      renderSingleCorrectionFields();
+      renderBulkCorrectionActions();
+      setHistoricalCorrectionView(false);
+      $("#historical-correction-dialog").showModal();
+    }
+    function renderBulkCorrectionActions() {
+      const entry = historicalCorrection.bulkEntries.get($("#bulk-correction-entry").value);
+      const choice = $("#bulk-correction-change");
+      const options = !entry ? [] : entry.section === "assets" ? [["move", "Move to Equities, ETFs & Crypto"]]
+        : entry.section === "bonds" ? [["values", "Correct units and price"]]
+        : [["type", "Change holding type"], ["values", "Correct units and price"]];
+      choice.innerHTML = options.map(([value, label]) => `<option value="${value}">${escapeHTML(label)}</option>`).join("");
+      choice.disabled = !entry;
+      renderBulkCorrectionDates();
+    }
+    function renderBulkCorrectionDates(preserveSelection = false) {
+      const key = $("#bulk-correction-entry").value;
+      const entry = historicalCorrection.bulkEntries.get(key);
+      const change = $("#bulk-correction-change").value;
+      const selected = new Set(preserveSelection
+        ? $$("[data-correction-month]:checked", $("#bulk-correction-rows")).map(control => control.value)
+        : [historicalCorrection.original.date]);
+      const fields = $("#bulk-correction-fields");
+      fields.innerHTML = change === "type" ? historicalTypeSelect("bulk-correction-type", "", "Choose a type")
+        : change === "move" ? `<div class="field"><label for="correction-move-ticker">Ticker for the new holding</label>
+          <input id="correction-move-ticker" required></div>${historicalTypeSelect("bulk-correction-type",
+            /^crypto$/i.test(entry.values.type) ? "crypto" : "unclassified")}` : "";
+      $("#bulk-correction-dates").classList.toggle("hidden", !entry);
+      if (!entry) {
+        $("#bulk-correction-rows").innerHTML = "";
+        return;
+      }
+      const valued = change !== "type";
+      const move = change === "move";
+      const unitInputs = valued ? '<th scope="col">New units</th><th scope="col">New price</th>' : "";
+      $("#bulk-correction-head").innerHTML = `<tr><th scope="col">Month</th><th scope="col">${move ? "Other Assets value" : valued ? "Saved units and price" : "Saved type"}</th>${unitInputs}</tr>`;
+      $("#bulk-correction-rows").innerHTML = historicalCorrection.snapshots.map(snapshot => {
+        const date = snapshot.date;
+        const row = (snapshot.positions?.[entry.section] || []).find(item => item.id === entry.values.id);
+        const available = Boolean(row);
+        const checked = available && selected.has(date);
+        const label = escapeHTML(dateLabel(date));
+        let saved = snapshot.positions ? "Holding not recorded" : "No saved breakdown";
+        if (row) {
+          saved = move ? sgdMoney.format(sgdValue(row, snapshot.positions))
+            : valued ? `${number(row.quantity)} units · ${row.currency} ${number(row.price)}` : historicalTypeLabel(row.assetClass);
+        }
+        const input = field => `<input type="number" step="any" data-correction-${field} aria-label="New ${field} for ${label}" ${move ? "required" : ""}>`;
+        return `<tr><th scope="row"><label><input type="checkbox" data-correction-month value="${escapeHTML(date)}" ${checked ? "checked" : ""} ${available ? "" : "disabled"}>${label}</label></th>
+          <td>${escapeHTML(saved)}</td>${valued ? `<td>${available ? input("units") : "—"}</td><td>${available ? input("price") : "—"}</td>` : ""}</tr>`;
+      }).join("");
+      updateBulkCorrectionSelection();
+    }
+    function updateBulkCorrectionSelection() {
+      const dates = $$("[data-correction-month]", $("#bulk-correction-rows"));
+      for (const control of dates) {
+        $$("input[type=number]", control.closest("tr")).forEach(input => input.disabled = !control.checked);
+      }
+      const selected = dates.filter(control => control.checked).length;
+      const skipped = dates.filter(control => control.disabled).length;
+      $("#bulk-correction-summary").textContent = `${selected} ${selected === 1 ? "month" : "months"} selected${skipped ? ` · ${skipped} unavailable` : ""}`;
+    }
+    function selectHistoricalRange(allMonths) {
+      const from = $("#correction-range-from").value;
+      const to = $("#correction-range-to").value;
+      const error = $("#historical-correction-error");
+      if (!allMonths && (!isoDate(from) || !isoDate(to) || from > to)) {
+        error.textContent = "Choose a valid start and end date for the range.";
+        return;
+      }
+      for (const control of $$("[data-correction-month]", $("#bulk-correction-rows"))) {
+        control.checked = !control.disabled && (allMonths || (control.value >= from && control.value <= to));
+      }
+      error.textContent = "";
+      updateBulkCorrectionSelection();
+    }
+    function correctedHistoricalSnapshot(original, positions) {
+      migrateBondAssets(positions);
+      for (const section of ["holdings", "bonds"]) {
+        const oldRows = new Map((original.positions[section] || []).map(row => [row.id, row]));
+        for (const row of positions[section] || []) {
+          const before = oldRows.get(row.id);
+          if (before && before.price === row.price && before.currency === row.currency) continue;
+          delete row.priceDate;
+          delete row.priceValuationDate;
+          delete row.priceSource;
+          if (positive(number(row.price))) row.priceValuationDate = original.date;
+        }
+      }
+      const originalTotals = totals(original.positions);
+      const revisedTotals = totals(positions);
+      if (Object.values(revisedTotals).some(value => !Number.isFinite(value)) || !Number.isFinite(investmentTotals(positions).investments)) {
+        throw new Error("The revised figures are too large to calculate.");
+      }
+      for (const key of Object.keys(revisedTotals)) {
+        if (Number.isFinite(original[key]) && Math.abs(revisedTotals[key] - originalTotals[key]) < 1e-8) revisedTotals[key] = original[key];
+      }
+      return { ...original, ...revisedTotals, positions, etfTracked: Boolean(original.etfTracked || positions.holdings.some(isETF)) };
+    }
+    function singleHistoricalPlan() {
+      const { original, draft, singleEntries } = historicalCorrection;
+      const before = historicalEntries(original.positions);
+      const display = (value, type) => type === "holdingType" ? historicalTypeLabel(value) : value == null || value === "" ? "—" : value;
+      const changes = [];
+      for (const [key, entry] of singleEntries) {
+        const values = before.get(key).values;
+        const fields = entry.fields.filter(([field]) => entry.values[field] !== values[field]);
+        if (!fields.length) continue;
+        const details = fields.map(([field, label, type]) =>
+          `${label} ${display(values[field], type)} → ${display(entry.values[field], type)}`);
+        changes.push(`${entry.label} (${details.join(" · ")})`);
+      }
+      if (!changes.length) return { plan: [], chosen: 1 };
+      const note = changes.join(" / ");
+      return { plan: [{ before: original, after: correctedHistoricalSnapshot(original, structuredClone(draft)), note }], chosen: 1 };
+    }
+    function bulkHistoricalPlan() {
+      const key = $("#bulk-correction-entry").value;
+      const entry = historicalCorrection.bulkEntries.get(key);
+      if (!entry) throw new Error("Choose the holding or other asset to correct.");
+      const change = $("#bulk-correction-change").value;
+      const rows = $$("[data-correction-month]:checked", $("#bulk-correction-rows"));
+      if (!rows.length) throw new Error("Select at least one available month.");
+      const ticker = $("#correction-move-ticker")?.value.trim().toUpperCase();
+      if (change === "move" && !ticker) throw new Error("Enter a ticker for the new holding.");
+      const type = $("#bulk-correction-type")?.value;
+      const assetClass = type === "unclassified" ? "" : type;
+      const snapshots = new Map(historicalCorrection.snapshots.map(snapshot => [snapshot.date, snapshot]));
+      const plan = [];
+      for (const control of rows) {
+        const original = snapshots.get(control.value);
+        const positions = structuredClone(original.positions);
+        const row = positions[entry.section].find(item => item.id === entry.values.id);
+        if (!row) throw new Error("The holding is unavailable in a selected snapshot.");
+        let note;
+        if (change === "type") {
+          if ((row.assetClass || "") === assetClass) continue;
+          note = `${historicalTypeLabel(row.assetClass)} → ${historicalTypeLabel(assetClass)}`;
+          row.assetClass = assetClass;
+        } else {
+          const tableRow = control.closest("tr");
+          const units = $("[data-correction-units]", tableRow);
+          const price = $("[data-correction-price]", tableRow);
+          if (change === "move") {
+            const holding = { id: row.id, ticker, description: row.label || ticker, quantity: units.valueAsNumber,
+              price: price.valueAsNumber, currency: row.currency, assetClass };
+            if (positions.holdings.some(item => item.id === holding.id)) {
+              throw new Error(`This asset already has a holding entry for ${dateLabel(original.date)}.`);
+            }
+            note = `Other Assets ${sgdMoney.format(sgdValue(row, positions))} → ${ticker} ${sgdMoney.format(holdingValue(holding, positions))}`;
+            positions.holdings.push(holding);
+            positions.assets = positions.assets.filter(item => item.id !== row.id);
+          } else {
+            const oldUnits = number(row.quantity), oldPrice = number(row.price);
+            const nextUnits = units.value === "" ? oldUnits : units.valueAsNumber;
+            const nextPrice = price.value === "" ? oldPrice : price.valueAsNumber;
+            if (nextUnits === oldUnits && nextPrice === oldPrice) continue;
+            note = [];
+            if (nextUnits !== oldUnits) { note.push(`Units ${oldUnits} → ${nextUnits}`); row.quantity = nextUnits; }
+            if (nextPrice !== oldPrice) { note.push(`Price ${row.currency} ${oldPrice} → ${nextPrice}`); row.price = nextPrice; }
+            note = note.join(" · ");
+          }
+        }
+        plan.push({ before: original, after: correctedHistoricalSnapshot(original, positions), note });
+      }
+      return { plan, chosen: rows.length };
+    }
+    function historicalValueChange(before, after) {
+      const format = value => Number.isFinite(value) ? sgdMoney.format(value) : "—";
+      const previous = format(before), revised = format(after);
+      return previous === revised ? revised : `${previous} → ${revised}`;
+    }
+    function reviewHistoricalCorrections() {
+      const { plan, chosen } = $("#historical-correction-mode").value === "bulk" ? bulkHistoricalPlan() : singleHistoricalPlan();
+      if (!plan.length) throw new Error("Enter a different value or type to review a correction.");
+      historicalCorrection.plan = plan;
+      $("#historical-correction-summary").textContent = `${plan.length} of ${chosen} selected ${chosen === 1 ? "snapshot" : "snapshots"} will be updated.`;
+      $("#historical-correction-preview").innerHTML = plan.map(({ before, after, note }) =>
+        `<tr><th scope="row">${dateLabel(before.date)}</th><td>${escapeHTML(note)}</td>
+          <td class="number">${historicalValueChange(investmentTotals(before.positions).investments, investmentTotals(after.positions).investments)}</td>
+          <td class="number">${historicalValueChange(before.netWorth, after.netWorth)}</td></tr>`
+      ).join("");
+      const summary = $("#historical-correction-metrics");
+      summary.classList.toggle("hidden", plan.length !== 1);
+      summary.innerHTML = plan.length === 1 ? Object.entries(metricLabels).filter(([key]) => key !== "netWorth").map(([key, name]) =>
+        `<div><dt>${name}</dt><dd>${historicalValueChange(historyValue(plan[0].before, key), historyValue(plan[0].after, key))}</dd></div>`
+      ).join("") : "";
+      setHistoricalCorrectionView(true);
+      $("#save-corrections").focus();
+    }
+    function storedCorrectionBook() {
+      const saved = safeRead(TRACKER_KEY, null);
+      if (!saved) throw new Error("The saved tracker is unavailable. Reopen the tracker and try again.");
+      return normalizeTracker(saved);
+    }
+    function replaceHistoricalSnapshots(book, changes, undo) {
+      const replacements = new Map(changes.map(change => [change.before.date, change]));
+      if (replacements.size !== changes.length) throw new Error("More than one snapshot has the same date.");
+      for (const [date, change] of replacements) {
+        const matches = book.snapshots.filter(snapshot => snapshot.date === date);
+        if (matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(change.before)) {
+          throw new Error(`The saved snapshot for ${dateLabel(date)} has changed. Open it again before making a correction.`);
+        }
+      }
+      const snapshots = book.snapshots.map(snapshot => replacements.get(snapshot.date)?.after || snapshot);
+      const next = { ...book, snapshots, snapshotCorrectionUndo: undo };
+      try { saveTracker(next); }
+      catch { throw new Error("This browser could not save the correction. Check browser storage and try again."); }
+      cancelMarketRefresh();
+      tracker = next;
+      selectedSnapshot = snapshots.find(snapshot => snapshot.date === selectedSnapshot?.date) || null;
+      renderTracker();
+    }
+    function saveHistoricalCorrections() {
+      const plan = historicalCorrection.plan.map(({ before, after }) => ({ before, after }));
+      if (!plan.length) return;
+      replaceHistoricalSnapshots(storedCorrectionBook(), plan, plan);
+      $("#historical-correction-dialog").close();
+      setMarketStatus(`Saved corrections to ${plan.length} ${plan.length === 1 ? "snapshot" : "snapshots"}.`);
+    }
+    function undoHistoricalCorrection() {
+      try {
+        const book = storedCorrectionBook();
+        const undo = book.snapshotCorrectionUndo;
+        if (!undo?.length) return;
+        replaceHistoricalSnapshots(book, undo.map(({ before, after }) => ({ before: after, after: before })), []);
+        setMarketStatus(`Restored ${undo.length} ${undo.length === 1 ? "snapshot" : "snapshots"} from the last correction.`);
+      } catch (error) { setMarketStatus(error.message, true); }
+    }
+    function bindHistoricalCorrections() {
+      const form = $("#historical-correction-form");
+      form.addEventListener("input", event => {
+        const key = event.target.id.replace(/^historical-field-/, "");
+        if (!event.target.id.startsWith("historical-field-") || !event.target.validity.valid) return;
+        const entry = historicalCorrection.singleEntries.get($("#single-correction-entry").value);
+        let value = event.target.value.trim();
+        if (key === "ticker") value = value.toUpperCase();
+        if (key === "assetClass" && value === "unclassified") value = "";
+        entry.values[key] = event.target.type === "number" ? event.target.valueAsNumber : value;
+      });
+      form.addEventListener("change", event => {
+        $("#historical-correction-error").textContent = "";
+        if (event.target.id === "historical-correction-mode") setHistoricalCorrectionView(false);
+        if (event.target.id === "single-correction-entry") renderSingleCorrectionFields();
+        if (event.target.id === "bulk-correction-entry") renderBulkCorrectionActions();
+        if (event.target.id === "bulk-correction-change") renderBulkCorrectionDates(true);
+        if (event.target.matches("[data-correction-month]")) updateBulkCorrectionSelection();
+      });
+      form.addEventListener("click", event => {
+        if (event.target.id === "edit-corrections") setHistoricalCorrectionView(false);
+        if (event.target.id === "select-all-correction-dates") selectHistoricalRange(true);
+        if (event.target.id === "select-correction-range") selectHistoricalRange(false);
+      });
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        try {
+          if (event.submitter?.id === "save-corrections") saveHistoricalCorrections();
+          else reviewHistoricalCorrections();
+        } catch (error) { $("#historical-correction-error").textContent = error.message; }
+      });
+      $("#historical-correction-dialog").addEventListener("close", event => {
+        if (!event.target.open) historicalCorrection = null;
+      });
     }
 
     const monthlyGrowthRate = annualRate => Math.expm1(Math.log1p(annualRate) / 12);
@@ -2030,6 +2492,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     function bindEvents() {
+      bindHistoricalCorrections();
       $("#start-month-form").addEventListener("submit", event => {
         event.preventDefault();
         const date = $("#new-month-date").value;
@@ -2061,6 +2524,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         const dismiss = event.target.closest("[data-close-tracker-dialog]"); if (dismiss) { dismiss.closest("dialog").close(); return; }
         if (event.target.closest("[data-start-month]")) { openMonthStart(); return; }
         if (event.target.closest("[data-price-import]")) { openPriceImport(); return; }
+        if (event.target.closest("[data-correct-snapshot]")) { openHistoricalCorrection(); return; }
+        if (event.target.closest("[data-undo-correction]")) { undoHistoricalCorrection(); return; }
         const snapshot = event.target.closest("[data-snapshot]");
         if (snapshot) { selectValuation(snapshot.dataset.snapshot); return; }
         if (["resume-work", "investment-resume-work"].includes(event.target.id)) { selectedSnapshot = null; renderTracker(); return; }
