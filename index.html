@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-cxPOIDURw2Z+VjGXjDpyL7+jzkdc0BdPM1lSz3SFIaI='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-Rxc+9WSd0Lee5Spgbki1dOCY03NMSsDBDogsrTBllJs='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -232,6 +232,24 @@
     .closing-price-table td small { display: block; }
     #historical-correction-dialog { width: min(880px, calc(100% - 32px)); }
     #snapshot-compare-dialog { width: min(900px, calc(100% - 32px)); }
+    #investment-performance-dialog { width: min(880px, calc(100% - 32px)); }
+    .performance-launch { margin-top: 14px; }
+    #performance-dates .field { min-width: 0; }
+    .performance-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #performance-availability { margin: 0 0 14px; }
+    #performance-range-status:empty, #performance-save-status:empty { display: none; }
+    .performance-endpoints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .performance-endpoint { min-width: 0; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 9px; }
+    .performance-endpoint legend { font-weight: 750; padding: 0 5px; }
+    .performance-endpoint .field { min-width: 0; margin-top: 8px; }
+    .performance-endpoint p { margin: 4px 0; }
+    .performance-balances { max-height: 176px; overflow: auto; margin-top: 8px; }
+    .performance-balance, .performance-confirm { display: flex; align-items: start; gap: 8px; padding: 5px 0; overflow-wrap: anywhere; }
+    .performance-balance input, .performance-confirm input { width: auto; flex: none; margin-top: .3em; }
+    .performance-confirm { margin-top: 14px; }
+    #performance-flow-table { min-width: 410px; }
+    @media (max-width: 660px) { .performance-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 540px) { .performance-endpoints { grid-template-columns: minmax(0, 1fr); } }
     .comparison-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .comparison-table { min-width: 435px; margin-top: 0; }
     .comparison-table .number { white-space: nowrap; }
@@ -420,6 +438,7 @@
             </div>
             <div class="chart-box"><canvas id="investment-history-chart" aria-label="Investment value over time in SGD"></canvas><div id="investment-chart-empty" class="empty-chart">Save a snapshot to start an investment history.</div></div>
             <div class="snapshot-list" id="investment-history"></div>
+            <button id="investment-performance" class="button secondary performance-launch" type="button">Investment Performance</button>
           </section>
         </div>
         <section id="investment-activity" class="panel" aria-labelledby="investment-activity-title">
@@ -621,6 +640,46 @@
       </form>
     </dialog>
 
+    <dialog id="investment-performance-dialog" class="tracker-dialog" aria-labelledby="investment-performance-title" aria-describedby="performance-description">
+      <form id="performance-form">
+        <h2 id="investment-performance-title">Investment Performance</h2>
+        <p id="performance-description" class="small muted">Compare the combined holdings and cash in your investment accounts. All figures are in SGD.</p>
+        <div id="performance-dates" class="comparison-dates">
+          <div class="field"><label for="performance-from">Opening snapshot</label><select id="performance-from" autofocus></select></div>
+          <div class="field"><label for="performance-to">Closing snapshot</label><select id="performance-to"></select></div>
+        </div>
+        <p id="performance-range-status" class="small muted" role="status"></p>
+        <div id="performance-period" class="hidden">
+          <dl class="snapshot-review-totals performance-totals" aria-label="Investment performance results">
+            <div><dt id="performance-change-label">Portfolio value change</dt><dd id="performance-change">—</dd></div>
+            <div><dt>Recorded net contributions</dt><dd id="performance-contributions">—</dd></div>
+            <div><dt>Investment gain/loss</dt><dd id="performance-gain">—</dd></div>
+            <div><dt>Money-weighted return</dt><dd id="performance-return">—</dd></div>
+          </dl>
+          <p id="performance-availability" class="small muted" role="status"></p>
+          <div id="performance-endpoints" class="performance-endpoints"></div>
+          <details id="performance-flow-details" class="comparison-detail small">
+            <summary id="performance-flow-heading">Recorded cash flows</summary>
+            <p id="performance-flow-totals" class="muted"></p>
+            <div id="performance-flow-wrap" class="table-wrap" role="region" aria-label="Dated external cash flows" tabindex="0">
+              <table id="performance-flow-table" class="snapshot-review-table">
+                <thead><tr><th scope="col">Date</th><th scope="col">Activity</th><th scope="col">Account</th><th scope="col" class="number">Contribution (SGD)</th></tr></thead>
+                <tbody id="performance-flow-rows"></tbody>
+              </table>
+            </div>
+            <p class="muted">The review covers flows after the opening date through the closing date. Record dividends paid directly outside the portfolio as withdrawals. Use ending balances that reflect your trades, retained dividends, fees and internal transfers.</p>
+          </details>
+          <label class="performance-confirm"><input id="performance-confirm" type="checkbox"><span id="performance-confirm-label">I’ve checked that the ledger includes all deposits, withdrawals and payouts for these dates.</span></label>
+        </div>
+        <p id="performance-error" class="tracker-dialog-error small" role="alert"></p>
+        <p id="performance-save-status" class="status" role="status"></p>
+        <div class="button-row">
+          <button class="button secondary" type="button" data-close-tracker-dialog>Close</button>
+          <button id="performance-save" class="button" type="submit" disabled>Save Review</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="snapshot-compare-dialog" class="tracker-dialog" aria-labelledby="snapshot-compare-title">
       <h2 id="snapshot-compare-title">Compare Snapshots</h2>
       <div id="comparison-dates" class="comparison-dates">
@@ -746,6 +805,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     const FX_RATES_URL = "https://api.frankfurter.dev/v2/rates";
     const TRACKER_KEY = "steady-compass-tracker-v1";
     const ACTIVITY_KEY = TRACKER_KEY + "-investment-activity";
+    const PERFORMANCE_KEY = TRACKER_KEY + "-investment-performance";
     const BLOG_DRAFT_KEY = "steady-compass-blog-drafts-v1";
     const MARKET_CACHE_KEY = "steady-compass-market-cache-v1";
     const FX_CURRENCIES = ["USD", "EUR", "GBP"];
@@ -2171,7 +2231,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       try { localStorage.setItem(ACTIVITY_KEY, JSON.stringify(entries)); }
       catch { throw new Error("This browser could not save the investment activity. Check your browser storage and try again."); }
     }
-    function withActivityLock(change) {
+    function withInvestmentDataLock(change) {
       return navigator.locks ? navigator.locks.request(ACTIVITY_KEY, change) : change();
     }
     function parseActivityCsv(source) {
@@ -2322,7 +2382,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         const changed = remove ? null : {
           id: original?.id || id(), ...parseActivityEntry(Object.fromEntries(new FormData($("#activity-form"))))
         };
-        const saved = await withActivityLock(() => {
+        const saved = await withInvestmentDataLock(() => {
           if (!dialog.open || activityEditorState !== state) return false;
           const entries = readInvestmentActivity();
           const current = original && entries.find(entry => entry.id === original.id);
@@ -2393,7 +2453,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       button.disabled = true;
       $("#activity-import-error").textContent = "";
       try {
-        const result = await withActivityLock(() => {
+        const result = await withInvestmentDataLock(() => {
           if (!dialog.open || activityImportPlan !== plan) return null;
           const entries = readInvestmentActivity();
           const review = reviewActivityCsv(plan.candidates, entries);
@@ -2467,11 +2527,370 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       renderInvestmentActivity();
     }
 
+    const performancePercent = new Intl.NumberFormat("en-SG", { style: "percent", signDisplay: "exceptZero",
+      minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function performanceCents(amount) {
+      const cents = comparisonCents(amount);
+      return Number.isFinite(amount) && Number.isSafeInteger(cents) ? cents : null;
+    }
+    const performanceMoney = cents => cents == null ? "—" : sgdMoney.format(cents / 100);
+    const performanceSignedMoney = cents => cents == null ? "—" : signedSGDMoney.format(cents / 100);
+    function parsePerformanceData(data) {
+      const { cash, confirmed } = data || {};
+      const validCash = setting => isBackupObject(setting) && (setting.mode === "manual" && Number.isSafeInteger(setting.cents)
+        || setting.mode === "saved" && Array.isArray(setting.keys) && setting.keys.length > 0
+          && setting.keys.every(key => typeof key === "string" && key) && new Set(setting.keys).size === setting.keys.length);
+      const validPeriod = ([key, signature]) => {
+        const dates = key.split("/");
+        return dates.length === 2 && dates.every(isoDate) && dates[0] < dates[1] && typeof signature === "string";
+      };
+      if (!isBackupObject(data) || !isBackupObject(cash) || !isBackupObject(confirmed)
+        || !Object.entries(cash).every(([date, setting]) => isoDate(date) && validCash(setting))
+        || !Object.entries(confirmed).every(validPeriod)) {
+        throw new Error("Invalid investment performance settings.");
+      }
+      return { cash, confirmed };
+    }
+    function readInvestmentPerformance() {
+      try {
+        const raw = localStorage.getItem(PERFORMANCE_KEY);
+        return raw === null ? { cash: {}, confirmed: {} } : parsePerformanceData(JSON.parse(raw));
+      } catch { throw new Error("This browser could not read the saved performance reviews."); }
+    }
+    function performanceHoldings(snapshot) {
+      const book = snapshot.positions;
+      if (!Array.isArray(book?.holdings) || !Array.isArray(book?.bonds)) return { cents: null, issue: "Investment breakdown missing" };
+      const held = [...book.holdings, ...book.bonds].filter(row => number(row.quantity) !== 0);
+      if (held.some(row => !positive(number(row.price)))) return { cents: null, issue: "One or more holding prices are missing" };
+      if (held.some(row => row.currency !== "SGD" && !positive(number(book.fx?.[row.currency])))) {
+        return { cents: null, issue: "One or more exchange rates are missing" };
+      }
+      const cents = performanceCents(held.reduce((sum, row) => sum + holdingValue(row, book), 0));
+      return { cents, issue: cents == null ? "Investment value is unavailable" : "" };
+    }
+    function performanceCashChoices(snapshot) {
+      const book = snapshot.positions;
+      if (!book) return [];
+      const accounts = (book.accounts || []).filter(row => row.type === "cash" || row.type === "bank")
+        .map(row => ({ ...row, label: row.name || accountTypes[row.type].name }));
+      // Account names identify legacy balances that acquire a new ID when migrated in memory.
+      const keyForAccount = row => JSON.stringify(["account", row.type, row.label]);
+      const labels = accounts.map(keyForAccount);
+      const choices = accounts.map((row, index) => {
+        const key = labels.indexOf(labels[index]) === labels.lastIndexOf(labels[index]) ? labels[index] : `account:${row.id}`;
+        return { key, label: row.label, cents: performanceCents(row.amount) };
+      });
+      if (Object.hasOwn(book.balances || {}, "srs")) {
+        choices.push({ key: "srs", label: balanceLabels.srs, cents: performanceCents(book.balances.srs) });
+      }
+      for (const row of book.assets || []) {
+        if (!row.id || !["cash", "srs"].includes(assetCategory(row))) continue;
+        const rate = row.currency === "SGD" ? 1 : number(book.fx?.[row.currency]);
+        choices.push({ key: `asset:${row.id}`, label: row.label || "Other cash", cents: positive(rate) ? performanceCents(row.amount * rate) : null });
+      }
+      return choices;
+    }
+    function performanceCashValue(setting, choices) {
+      if (!setting) return null;
+      if (setting.mode === "manual") return setting.cents;
+      const cents = setting.keys.map(key => choices.find(choice => choice.key === key)?.cents);
+      return cents.length > 0 && cents.every(Number.isSafeInteger) ? cents.reduce((sum, value) => sum + value, 0) : null;
+    }
+    function performanceFlows(from, to, entries) {
+      const flows = entries.filter(entry => entry.date > from && entry.date <= to && ["deposit", "withdrawal"].includes(entry.type))
+        .map(entry => ({ ...entry, cents: activitySgdCents(entry) * (entry.type === "deposit" ? 1 : -1) }))
+        .sort((left, right) => left.date.localeCompare(right.date) || left.id.localeCompare(right.id));
+      const totalFor = type => flows.reduce((sum, flow) => flow.type === type ? sum + Math.abs(flow.cents) : sum, 0);
+      const deposits = totalFor("deposit"), withdrawals = totalFor("withdrawal");
+      const signature = JSON.stringify(flows.map(({ id, date, type, account, cents }) => [id, date, type, activityAccountKey(account), cents]));
+      return { flows, deposits, withdrawals, net: deposits - withdrawals, signature };
+    }
+
+    function performanceResidual(terms, logDiscount) {
+      const peak = terms.reduce((largest, term) => Math.max(largest, term.logAmount + term.day * logDiscount), -Infinity);
+      let signed = 0, magnitude = 0;
+      for (const term of terms) {
+        const weight = Math.exp(term.logAmount + term.day * logDiscount - peak);
+        signed += term.sign * weight;
+        magnitude += weight;
+      }
+      return signed / magnitude;
+    }
+    function bisectPerformanceRoot(terms, left, right, leftSign) {
+      for (let step = 0; step < 96; step++) {
+        const middle = left + (right - left) / 2;
+        if (middle === left || middle === right) return middle;
+        const sign = Math.sign(performanceResidual(terms, middle));
+        if (!sign) return middle;
+        if (sign === leftSign) left = middle;
+        else right = middle;
+      }
+      return left + (right - left) / 2;
+    }
+    function performanceRoots(terms, low, high) {
+      const transition = terms.findIndex((term, index) => index > 0 && term.sign !== terms[0].sign);
+      if (transition < 0) return [];
+      let turningPoints = [];
+      if (terms.slice(transition).some(term => term.sign === terms[0].sign)) {
+        // Factor out the last exponent of the first sign group. Its derivative has one fewer sign change.
+        const pivot = terms[transition - 1].day;
+        const derivative = terms.filter(term => term.day !== pivot).map(term => {
+          const day = term.day - pivot;
+          return { day, sign: term.sign * Math.sign(day), logAmount: term.logAmount + Math.log(Math.abs(day)) };
+        });
+        turningPoints = performanceRoots(derivative, low, high);
+      }
+      const bounds = [low, ...turningPoints.filter(point => point > low && point < high), high];
+      const signs = bounds.map((bound, index) => {
+        const residual = performanceResidual(terms, bound);
+        return index > 0 && index < bounds.length - 1 && Math.abs(residual) < 1e-12 ? 0 : Math.sign(residual);
+      });
+      const roots = [];
+      for (let index = 0; index < bounds.length; index++) {
+        if (!signs[index]) roots.push(bounds[index]);
+        else if (index + 1 < bounds.length && signs[index] * signs[index + 1] < 0) {
+          roots.push(bisectPerformanceRoot(terms, bounds[index], bounds[index + 1], signs[index]));
+        }
+      }
+      return roots;
+    }
+    function moneyWeightedPerformance(from, to, opening, closing, flows) {
+      const cash = new Map([[from, -opening], [to, closing]]);
+      for (const { date, cents } of flows) cash.set(date, (cash.get(date) || 0) - cents);
+      const firstDay = Date.parse(from);
+      const terms = [...cash.entries()].sort(([a], [b]) => a.localeCompare(b)).filter(([, amount]) => amount !== 0)
+        .map(([date, amount]) => ({ day: (Date.parse(date) - firstDay) / DAY_MS, sign: Math.sign(amount), logAmount: Math.log(Math.abs(amount)) }));
+      if (!terms.some(term => term.sign > 0) || !terms.some(term => term.sign < 0)) return null;
+      // At each bound the first or last dated flow dominates all other flows combined.
+      const first = terms[0], last = terms.at(-1), buffer = Math.log(2 * (terms.length - 1));
+      const low = terms.slice(1).reduce((bound, term) =>
+        Math.min(bound, (first.logAmount - term.logAmount - buffer) / (term.day - first.day)), 0);
+      const high = terms.slice(0, -1).reduce((bound, term) =>
+        Math.max(bound, (term.logAmount - last.logAmount + buffer) / (last.day - term.day)), 0);
+      const roots = performanceRoots(terms, low, high);
+      const rate = roots.length === 1 ? Math.expm1(-roots[0] * (Date.parse(to) - firstDay) / DAY_MS) : NaN;
+      return Number.isFinite(rate) ? rate : null;
+    }
+
+    let performanceReview = null;
+    function renderPerformanceEndpoint(endpoint, setting) {
+      const { kind, snapshot, holdings, choices } = endpoint;
+      const title = kind === "opening" ? "Opening" : "Closing";
+      const base = `performance-${kind}`;
+      const savedUnavailable = setting?.mode === "saved" && performanceCashValue(setting, choices) == null;
+      const selectedMode = savedUnavailable ? "" : setting?.mode;
+      const options = choices.map(choice => `<label class="performance-balance">
+        <input type="checkbox" value="${escapeHTML(choice.key)}" data-performance-balance ${!savedUnavailable && setting?.keys?.includes(choice.key) ? "checked" : ""}
+          ${choice.cents == null ? "disabled" : ""}>
+        <span>${escapeHTML(choice.label)} · ${performanceMoney(choice.cents)}</span></label>`).join("");
+      return `<fieldset class="performance-endpoint" id="${base}">
+        <legend>${title} · ${dateLabel(snapshot.date)}</legend>
+        <p class="small">Holdings <strong>${performanceMoney(holdings.cents)}</strong></p>
+        ${holdings.issue ? `<p class="small muted">${holdings.issue}.</p>` : ""}
+        <p class="small">Investment cash <strong data-performance-cash>—</strong></p>
+        <p class="small">Portfolio value <strong data-performance-value>—</strong></p>
+        <div class="field">
+          <label for="${base}-mode">${title} cash source</label>
+          <select id="${base}-mode" data-performance-mode>
+            <option value="">Choose a cash source</option>
+            <option value="saved" ${selectedMode === "saved" ? "selected" : ""} ${choices.some(choice => choice.cents != null) ? "" : "disabled"}>Use saved balances</option>
+            <option value="manual" ${selectedMode === "manual" ? "selected" : ""}>Enter a statement balance</option>
+          </select>
+        </div>
+        ${savedUnavailable ? '<p class="small muted">Review the cash source for this snapshot. A previously selected balance is unavailable.</p>' : ""}
+        <div class="field hidden" data-performance-manual>
+          <label for="${base}-amount">${title} investment cash (SGD)</label>
+          <input id="${base}-amount" type="number" step="any" inputmode="decimal" value="${setting?.mode === "manual" ? setting.cents / 100 : ""}">
+          <small class="muted">Enter 0 if the investment accounts held no cash.</small>
+        </div>
+        <div class="performance-balances hidden" data-performance-saved>${options}</div>
+      </fieldset>`;
+    }
+    function readPerformanceCashInput(endpoint) {
+      const panel = $(`#performance-${endpoint.kind}`);
+      const mode = $("[data-performance-mode]", panel).value;
+      const manual = $("[data-performance-manual]", panel), saved = $("[data-performance-saved]", panel);
+      manual.classList.toggle("hidden", mode !== "manual");
+      saved.classList.toggle("hidden", mode !== "saved");
+      let setting = null;
+      if (mode === "manual") {
+        const cents = performanceCents($("input", manual).valueAsNumber);
+        if (cents != null) setting = { mode, cents };
+      } else if (mode === "saved") {
+        const keys = $$("[data-performance-balance]:checked:not(:disabled)", saved).map(input => input.value);
+        if (keys.length) setting = { mode, keys };
+      }
+      const cents = performanceCashValue(setting, endpoint.choices);
+      const holdings = endpoint.holdings.cents;
+      const value = cents != null && holdings != null && Number.isSafeInteger(holdings + cents) ? holdings + cents : null;
+      $("[data-performance-cash]", panel).textContent = performanceMoney(cents);
+      $("[data-performance-value]", panel).textContent = performanceMoney(value);
+      return { mode, setting, cents, value };
+    }
+    function renderInvestmentPerformance() {
+      const period = performanceReview?.period;
+      if (!period) return;
+      const { endpoints, ledger } = period;
+      const [opening, closing] = endpoints.map(endpoint => readPerformanceCashInput(endpoint));
+      const portfolioKnown = opening.value != null && closing.value != null;
+      const [before, after] = endpoints.map(endpoint => endpoint.holdings.cents);
+      const change = portfolioKnown ? closing.value - opening.value : before != null && after != null ? after - before : null;
+      const confirmed = Boolean(ledger && $("#performance-confirm").checked);
+      const gain = portfolioKnown && confirmed ? change - ledger.net : null;
+      const rate = gain == null ? null : moneyWeightedPerformance(period.from, period.to, opening.value, closing.value, ledger.flows);
+      $("#performance-change-label").textContent = portfolioKnown ? "Portfolio value change" : "Holdings value change";
+      $("#performance-change").textContent = performanceSignedMoney(change);
+      $("#performance-contributions").textContent = performanceSignedMoney(ledger?.net);
+      $("#performance-gain").textContent = performanceSignedMoney(gain);
+      $("#performance-return").textContent = rate == null ? "—" : performancePercent.format(rate);
+      const messages = [];
+      if (!ledger) messages.push("Investment activity is unavailable.");
+      else if (!confirmed) messages.push("Cash-flow history unconfirmed.");
+      if (before == null || after == null) messages.push("Review the missing holdings values below.");
+      else if (!portfolioKnown) messages.push("Choose investment cash for both dates.");
+      if (gain != null && rate == null) messages.push("Rate unavailable for this cash-flow pattern.");
+      $("#performance-availability").textContent = messages.join(" ");
+    }
+    function refreshPerformanceFlows(restoreConfirmation = false) {
+      const period = performanceReview?.period;
+      if (!period) return;
+      const previousSignature = period.ledger?.signature;
+      try { period.ledger = performanceFlows(period.from, period.to, readInvestmentActivity()); }
+      catch { period.ledger = null; }
+      const ledger = period.ledger, confirm = $("#performance-confirm");
+      confirm.disabled = !ledger;
+      if (restoreConfirmation) confirm.checked = Boolean(ledger && performanceReview.settings.confirmed[period.key] === ledger.signature);
+      else if (ledger?.signature !== previousSignature) confirm.checked = false;
+      $("#performance-confirm-label").textContent = ledger && !ledger.flows.length
+        ? "I’ve checked my statements and there were no deposits, withdrawals or payouts for these dates."
+        : "I’ve checked that the ledger includes all deposits, withdrawals and payouts for these dates.";
+      $("#performance-flow-heading").textContent = ledger ? `Recorded cash flows (${ledger.flows.length})` : "Recorded cash flows";
+      $("#performance-flow-totals").textContent = ledger
+        ? `Deposits ${performanceMoney(ledger.deposits)} · Withdrawals ${performanceMoney(ledger.withdrawals)}`
+        : "Investment activity is unavailable.";
+      $("#performance-flow-wrap").classList.toggle("hidden", !ledger?.flows.length);
+      $("#performance-flow-rows").innerHTML = (ledger?.flows || []).map(({ date, type, account, cents }) =>
+        `<tr><td>${dateLabel(date)}</td><td>${activityTypes[type]}</td><td>${escapeHTML(account)}</td><td class="number">${performanceSignedMoney(cents)}</td></tr>`).join("");
+      renderInvestmentPerformance();
+    }
+    function selectPerformancePeriod() {
+      if (!performanceReview) return;
+      const { snapshots, settings } = performanceReview;
+      const from = $("#performance-from").value, to = $("#performance-to").value;
+      const opening = snapshots.find(snapshot => snapshot.date === from), closing = snapshots.find(snapshot => snapshot.date === to);
+      const valid = Boolean(opening && closing && from < to);
+      $("#performance-period").classList.toggle("hidden", !valid);
+      $("#performance-save").disabled = !valid;
+      $("#performance-error").textContent = "";
+      $("#performance-save-status").textContent = "";
+      $("#performance-range-status").textContent = snapshots.length < 2 ? "Save two snapshots to review investment performance."
+        : valid ? "" : "Choose a closing snapshot after the opening date.";
+      performanceReview.period = null;
+      if (!valid) return;
+      const endpoints = [["opening", opening], ["closing", closing]].map(([kind, snapshot]) =>
+        ({ kind, snapshot, holdings: performanceHoldings(snapshot), choices: performanceCashChoices(snapshot) }));
+      performanceReview.period = { from, to, key: `${from}/${to}`, endpoints };
+      $("#performance-endpoints").innerHTML = endpoints.map(endpoint =>
+        renderPerformanceEndpoint(endpoint, settings.cash[endpoint.snapshot.date])).join("");
+      $("#performance-flow-details").open = false;
+      refreshPerformanceFlows(true);
+    }
+    function openInvestmentPerformance(preserveDates = false) {
+      const modal = $("#investment-performance-dialog");
+      const from = $("#performance-from"), to = $("#performance-to");
+      const previous = [from.value, to.value];
+      try {
+        const snapshots = loadTracker().snapshots.filter(snapshot => isoDate(snapshot.date)).sort((a, b) => a.date.localeCompare(b.date));
+        const dates = [...new Set(snapshots.map(snapshot => snapshot.date))];
+        const options = dates.map(date => `<option value="${date}">${dateLabel(date)}</option>`).join("");
+        from.innerHTML = to.innerHTML = options;
+        from.value = preserveDates && dates.includes(previous[0]) ? previous[0] : dates.at(-2) || "";
+        to.value = preserveDates && dates.includes(previous[1]) ? previous[1] : dates.at(-1) || "";
+        $("#performance-dates").classList.toggle("hidden", dates.length < 2);
+        performanceReview = { snapshots, settings: readInvestmentPerformance() };
+        selectPerformancePeriod();
+      } catch (error) {
+        performanceReview = null;
+        $$("#performance-dates, #performance-period").forEach(element => element.classList.add("hidden"));
+        $("#performance-range-status").textContent = "";
+        $("#performance-save-status").textContent = "";
+        $("#performance-save").disabled = true;
+        $("#performance-error").textContent = error.message;
+      }
+      if (!modal.open) modal.showModal();
+    }
+    async function savePerformanceReview() {
+      const state = performanceReview, period = state?.period;
+      const button = $("#performance-save"), feedback = $("#performance-error");
+      if (!period || button.disabled) return;
+      feedback.textContent = "";
+      $("#performance-save-status").textContent = "";
+      const choices = period.endpoints.map(endpoint => readPerformanceCashInput(endpoint));
+      if (choices.some(choice => choice.mode && choice.cents == null)) {
+        feedback.textContent = "Complete each selected cash source or choose a different source.";
+        return;
+      }
+      const isConfirmed = $("#performance-confirm").checked, signature = period.ledger?.signature;
+      button.disabled = true;
+      try {
+        const updated = await withInvestmentDataLock(() => {
+          if (performanceReview !== state || state.period !== period || !$("#investment-performance-dialog").open) return false;
+          if (isConfirmed && performanceFlows(period.from, period.to, readInvestmentActivity()).signature !== signature) {
+            refreshPerformanceFlows();
+            throw new Error("Cash flows changed. Review the updated list before confirming.");
+          }
+          const saved = readInvestmentPerformance();
+          period.endpoints.forEach(({ snapshot }, index) => {
+            const { setting } = choices[index];
+            if (setting) saved.cash[snapshot.date] = setting;
+            else delete saved.cash[snapshot.date];
+          });
+          if (isConfirmed) saved.confirmed[period.key] = signature;
+          else if (period.ledger) delete saved.confirmed[period.key];
+          localStorage.setItem(PERFORMANCE_KEY, JSON.stringify(saved));
+          state.settings = saved;
+          return true;
+        });
+        if (updated && state.period === period) $("#performance-save-status").textContent = "Review saved in this browser.";
+      } catch (error) {
+        if (performanceReview === state && state.period === period) feedback.textContent = error.message;
+      } finally {
+        if (performanceReview === state && state.period === period) button.disabled = false;
+      }
+    }
+    function bindInvestmentPerformance() {
+      $("#investment-performance").addEventListener("click", () => openInvestmentPerformance());
+      $("#performance-dates").addEventListener("change", selectPerformancePeriod);
+      $("#performance-period").addEventListener("input", () => {
+        $("#performance-error").textContent = "";
+        $("#performance-save-status").textContent = "";
+        renderInvestmentPerformance();
+      });
+      $("#performance-form").addEventListener("submit", event => {
+        event.preventDefault();
+        savePerformanceReview();
+      });
+      window.addEventListener("storage", event => {
+        if (!$("#investment-performance-dialog").open) return;
+        if (event.key === ACTIVITY_KEY) {
+          $("#performance-save-status").textContent = "";
+          refreshPerformanceFlows();
+        }
+        if (event.key === PERFORMANCE_KEY || event.key === TRACKER_KEY || event.key === null) openInvestmentPerformance(true);
+      });
+      document.addEventListener("backup-restored", () => {
+        if ($("#investment-performance-dialog").open) openInvestmentPerformance(true);
+      });
+    }
+
     function exportBackup() {
-      let investmentActivity;
-      try { investmentActivity = readInvestmentActivity(); }
+      let investmentActivity, investmentPerformance;
+      try {
+        investmentActivity = readInvestmentActivity();
+        investmentPerformance = readInvestmentPerformance();
+      }
       catch (error) { setMarketStatus(error.message, true); return; }
-      const backup = { version: 1, exportedAt: new Date().toISOString(), tracker, investmentActivity };
+      const backup = { version: 1, exportedAt: new Date().toISOString(), tracker, investmentActivity, investmentPerformance };
       // Preserve older browser-local drafts when an existing user moves a backup to another device.
       const savedPosts = safeRead(BLOG_DRAFT_KEY, null);
       if (Array.isArray(savedPosts)) backup.blogPosts = savedPosts;
@@ -2579,9 +2998,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           sections.push("investment activity");
           replacements.push([ACTIVITY_KEY, JSON.stringify(entries)]);
         }
+        if (Object.hasOwn(data, "investmentPerformance")) {
+          const reviews = parsePerformanceData(data.investmentPerformance);
+          sections.push("investment performance reviews");
+          replacements.push([PERFORMANCE_KEY, JSON.stringify(reviews)]);
+        }
         const replace = new Intl.ListFormat("en-SG").format(sections);
         if (!confirm(`Restore this backup and replace this browser’s ${replace}?`)) return;
-        await withActivityLock(() => {
+        await withInvestmentDataLock(() => {
           const previous = replacements.map(([key]) => [key, localStorage.getItem(key)]);
           let written = 0;
           try {
@@ -3394,6 +3818,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     function bindEvents() {
       bindHistoricalCorrections();
       bindInvestmentActivity();
+      bindInvestmentPerformance();
       $("#comparison-dates").addEventListener("change", renderSnapshotComparison);
       $("#start-month-form").addEventListener("submit", event => {
         event.preventDefault();
