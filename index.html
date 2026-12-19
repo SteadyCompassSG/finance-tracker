@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-Rxc+9WSd0Lee5Spgbki1dOCY03NMSsDBDogsrTBllJs='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-qieDbvLyDkN+4MQLOEK8KnmNtsZC6zFodVcpv0wpZF0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -248,6 +248,14 @@
     .performance-balance input, .performance-confirm input { width: auto; flex: none; margin-top: .3em; }
     .performance-confirm { margin-top: 14px; }
     #performance-flow-table { min-width: 410px; }
+    .benchmark-panel { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+    .benchmark-panel .panel-head { align-items: center; flex-wrap: wrap; }
+    .benchmark-panel h3 { margin: 0; }
+    .benchmark-panel .field { width: min(100%, 360px); min-width: 0; }
+    #benchmark-market-dates ul { margin: 8px 0; padding-left: 20px; }
+    .benchmark-chart { height: 222px; position: relative; }
+    .benchmark-panel .small:empty, #benchmark-import-summary:empty { display: none; }
+    #benchmark-import-issues { padding-left: 20px; overflow-wrap: anywhere; }
     @media (max-width: 660px) { .performance-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 540px) { .performance-endpoints { grid-template-columns: minmax(0, 1fr); } }
     .comparison-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -671,11 +679,68 @@
           </details>
           <label class="performance-confirm"><input id="performance-confirm" type="checkbox"><span id="performance-confirm-label">I’ve checked that the ledger includes all deposits, withdrawals and payouts for these dates.</span></label>
         </div>
+        <section class="benchmark-panel" aria-labelledby="benchmark-title">
+          <div class="panel-head">
+            <h3 id="benchmark-title">Benchmark Comparison</h3>
+            <button id="benchmark-import" class="button secondary tiny" type="button">Import Benchmark CSV</button>
+          </div>
+          <p id="benchmark-empty" class="small muted" role="status"></p>
+          <div class="field"><label for="benchmark-series">Benchmark</label><select id="benchmark-series" aria-describedby="benchmark-series-info"></select></div>
+          <p id="benchmark-series-info" class="small muted"></p>
+          <p id="benchmark-sources" class="small muted"></p>
+          <p id="benchmark-status" class="small muted" role="status"></p>
+          <div id="benchmark-market-tools" class="button-row hidden">
+            <button id="benchmark-refresh" class="button secondary tiny" type="button">Refresh Benchmark</button>
+          </div>
+          <div id="benchmark-comparison" class="hidden">
+            <dl class="snapshot-review-totals performance-totals" aria-label="Benchmark comparison results">
+              <div><dt>Portfolio return</dt><dd id="benchmark-portfolio-rate">—</dd></div>
+              <div><dt>Benchmark return</dt><dd id="benchmark-rate">—</dd></div>
+              <div><dt>Return difference</dt><dd id="benchmark-difference">—</dd></div>
+              <div><dt>Benchmark move (SGD)</dt><dd id="benchmark-index-move">—</dd></div>
+            </dl>
+            <details id="benchmark-market-dates" class="small muted hidden"><summary>Dates using earlier market data</summary><ul id="benchmark-date-rows"></ul></details>
+            <div id="benchmark-plot" class="hidden">
+              <p id="benchmark-values" class="small muted"></p>
+              <div class="benchmark-chart"><canvas id="benchmark-chart" role="img" aria-label="Portfolio and benchmark values in SGD at matched dates"></canvas></div>
+            </div>
+          </div>
+        </section>
         <p id="performance-error" class="tracker-dialog-error small" role="alert"></p>
         <p id="performance-save-status" class="status" role="status"></p>
         <div class="button-row">
           <button class="button secondary" type="button" data-close-tracker-dialog>Close</button>
           <button id="performance-save" class="button" type="submit" disabled>Save Review</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="benchmark-import-dialog" class="tracker-dialog csv-import-dialog" aria-labelledby="benchmark-import-title">
+      <form id="benchmark-import-form">
+        <h2 id="benchmark-import-title">Import Benchmark CSV</h2>
+        <p class="small muted">Review the series and dates before adding levels to this browser.</p>
+        <div class="field"><label for="benchmark-file">Choose a benchmark CSV</label><input id="benchmark-file" type="file" accept=".csv,text/csv" autofocus></div>
+        <div class="button-row csv-import-tools"><button id="benchmark-template" class="button secondary tiny" type="button">Download CSV Template</button></div>
+        <details class="csv-import-format small">
+          <summary>CSV format</summary>
+          <ul>
+            <li>Include <code>date</code>, <code>index</code> and <code>price</code>. Dates can use YYYY-MM-DD or month/day/year.</li>
+            <li>Optional columns are <code>currency</code>, <code>return_type</code> (<code>price</code> or <code>total</code>), and <code>fx_to_sgd</code>. Use the number of SGD per unit of the index currency.</li>
+            <li>Import levels for the snapshot dates and any dates with net deposits or withdrawals. For non-SGD indexes, provide the exchange rate for dates without a saved snapshot rate.</li>
+          </ul>
+        </details>
+        <p id="benchmark-import-error" class="tracker-dialog-error small" role="alert"></p>
+        <p id="benchmark-import-summary" class="small" role="status"></p>
+        <div id="benchmark-import-review" class="hidden">
+          <div class="table-wrap"><table class="csv-review-table" aria-label="Benchmark import coverage">
+            <thead><tr><th scope="col">Benchmark</th><th scope="col">Basis</th><th scope="col">CSV dates</th><th class="number" scope="col">Levels</th></tr></thead>
+            <tbody id="benchmark-import-rows"></tbody>
+          </table></div>
+          <details id="benchmark-import-check" class="small"><summary>CSV rows to check</summary><ul id="benchmark-import-issues"></ul></details>
+        </div>
+        <div class="button-row">
+          <button class="button secondary" type="button" data-close-tracker-dialog>Close</button>
+          <button id="benchmark-import-save" class="button" type="submit" disabled>Import Levels</button>
         </div>
       </form>
     </dialog>
@@ -802,10 +867,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   </script>
   <script id="site-app">
     const CLOSING_PRICE_ORIGIN = "https://www.dolthub.com";
+    const CLOSING_PRICE_URL = `${CLOSING_PRICE_ORIGIN}/api/v1alpha1/post-no-preference/stocks/master`;
     const FX_RATES_URL = "https://api.frankfurter.dev/v2/rates";
     const TRACKER_KEY = "steady-compass-tracker-v1";
     const ACTIVITY_KEY = TRACKER_KEY + "-investment-activity";
     const PERFORMANCE_KEY = TRACKER_KEY + "-investment-performance";
+    const BENCHMARK_KEY = TRACKER_KEY + "-benchmarks";
     const BLOG_DRAFT_KEY = "steady-compass-blog-drafts-v1";
     const MARKET_CACHE_KEY = "steady-compass-market-cache-v1";
     const FX_CURRENCIES = ["USD", "EUR", "GBP"];
@@ -1959,7 +2026,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const q = `SELECT p.date,p.act_symbol,p.close,s.security_name,s.listing_exchange,s.is_etf,s.is_test_issue
         FROM ohlcv p JOIN symbol s ON s.act_symbol=p.act_symbol
         WHERE p.date IN (${quoted(dates)}) AND p.act_symbol IN (${quoted(tickers)})`;
-      const url = `${CLOSING_PRICE_ORIGIN}/api/v1alpha1/post-no-preference/stocks/master?${new URLSearchParams({ q })}`;
+      const url = `${CLOSING_PRICE_URL}?${new URLSearchParams({ q })}`;
       try {
         const payload = await marketJSON(url, signal);
         if (payload.repository_owner !== "post-no-preference" || payload.repository_name !== "stocks"
@@ -2672,6 +2739,561 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       return Number.isFinite(rate) ? rate : null;
     }
 
+    const benchmarkColumns = ["date", "index", "price", "currency", "return_type", "fx_to_sgd"];
+    const legacyBenchmarkCurrencies = { "S&P500": "USD", DJIA: "USD", NASDAQ: "USD", STI: "SGD" };
+    const benchmarkReturnLabels = { price: "Price return (excludes dividends)", total: "Total return (includes dividends)",
+      unspecified: "Dividend treatment unspecified" };
+    const benchmarkSeriesKey = row => JSON.stringify([row.index.toUpperCase(), row.currency, row.returnType]);
+    const benchmarkLevelKey = row => JSON.stringify([benchmarkSeriesKey(row), row.date]);
+    const automaticBenchmarkGroups = [
+      ["Global and regional stocks · Automatic", [
+        ["VT", "Global stocks · FTSE Global All Cap"],
+        ["URTH", "Developed markets · MSCI World"],
+        ["VWO", "Emerging markets · FTSE Emerging Markets"],
+        ["AAXJ", "Asia ex-Japan · MSCI AC Asia ex Japan"],
+        ["EWS", "Singapore stocks · MSCI Singapore 25/50"]
+      ]],
+      ["U.S. stocks · Automatic", [
+        ["SPY", "S&P 500"],
+        ["ONEQ", "Nasdaq Composite"],
+        ["DIA", "Dow Jones Industrial Average"]
+      ]],
+      ["Thematic stocks · Automatic", [
+        ["AIQ", "Artificial intelligence and technology"],
+        ["SOXX", "Semiconductors"]
+      ]],
+      ["Bonds · Automatic", [
+        ["BNDW", "Global aggregate bonds"],
+        ["AGG", "U.S. aggregate bonds"],
+        ["BNDX", "International bonds ex-U.S. · USD-hedged"],
+        ["EMLC", "Emerging markets · Local-currency bonds"]
+      ]]
+    ];
+    const automaticBenchmarkSymbols = new Set(automaticBenchmarkGroups.flatMap(([, choices]) => choices.map(([symbol]) => symbol)));
+    const csvBenchmarkPresets = new Map([
+      ["STI", { label: "Singapore · Straits Times Index (STI)", currency: "SGD",
+        aliases: ["STRAITS TIMES INDEX", "FTSE STRAITS TIMES INDEX"],
+        source: "https://www.lseg.com/en/ftse-russell/indices/sgx-st" }],
+      ["A35", { label: "Singapore bonds · ABF Singapore Bond Index Fund (A35)", currency: "SGD",
+        aliases: ["ABF SINGAPORE BOND INDEX FUND", "ABF SG BOND ETF"],
+        source: "https://sg.amova-am.com/general/funds/detail/abf-singapore-bond-index-fund" }],
+      ["2821", { label: "Asia bonds · ABF Pan Asia Bond Index Fund (2821)", currency: "USD",
+        aliases: ["ABF PAN ASIA BOND INDEX FUND"],
+        source: "https://www.ssga.com/sg/en/institutional/etfs/abf-pan-asia-bond-index-fund-2821-hk" }]
+    ]);
+    const benchmarkLookbackDays = 7;
+
+    function benchmarkDateString(day) {
+      return new Date(day).toISOString().slice(0, 10);
+    }
+    async function fetchBenchmarkSessions(symbol, from, to, signal) {
+      if (!automaticBenchmarkSymbols.has(symbol)) throw new Error("Unknown benchmark ETF");
+      const dates = [];
+      for (let day = Date.parse(from); day <= Date.parse(to); day += DAY_MS) {
+        const weekday = new Date(day).getUTCDay();
+        if (weekday !== 0 && weekday !== 6) dates.push(benchmarkDateString(day));
+      }
+      const sessions = [];
+      // Date and symbol form the prices table key. Keep each date list small and
+      // use SPY sessions to detect gaps in the selected ETF's own close history.
+      async function fetchBatch(batch) {
+        const q = `SELECT m.date,p.close,d.amount,s.to_factor,s.for_factor
+          FROM ohlcv m
+          LEFT JOIN ohlcv p ON p.act_symbol='${symbol}' AND p.date=m.date
+          LEFT JOIN dividend d ON d.act_symbol='${symbol}' AND d.ex_date=m.date
+          LEFT JOIN split s ON s.act_symbol='${symbol}' AND s.ex_date=m.date
+          WHERE m.act_symbol='SPY' AND m.date IN (${batch.map(date => `'${date}'`).join(",")})
+          ORDER BY m.date`;
+        const data = await marketJSON(`${CLOSING_PRICE_URL}?${new URLSearchParams({ q })}`, signal);
+        if (data?.repository_owner !== "post-no-preference" || data.repository_name !== "stocks"
+          || data.query_execution_status !== "Success" || !Array.isArray(data.rows)) {
+          throw new Error("Could not read ETF history");
+        }
+        const returnedDates = data.rows.map(row => row?.date);
+        if (new Set(returnedDates).size !== returnedDates.length || returnedDates.some(date => !batch.includes(date))) {
+          throw new Error("Could not verify ETF history");
+        }
+        return data.rows;
+      }
+      const batchSize = 40;
+      for (let at = 0; at < dates.length; at += 2 * batchSize) {
+        const batches = [dates.slice(at, at + batchSize), dates.slice(at + batchSize, at + 2 * batchSize)];
+        const rows = await Promise.all(batches.filter(batch => batch.length).map(fetchBatch));
+        sessions.push(...rows.flat());
+      }
+      return sessions.sort((a, b) => a.date.localeCompare(b.date));
+    }
+    async function fetchBenchmarkExchangeRates(from, to, signal) {
+      const query = new URLSearchParams({ base: "USD", quotes: "SGD", providers: "ECB", from, to });
+      const rows = await marketJSON(`${FX_RATES_URL}?${query}`, signal);
+      if (!Array.isArray(rows)) throw new Error("Could not read historical SGD exchange rates");
+      return rows.filter(row => row?.base === "USD" && row.quote === "SGD" && positive(row.rate)
+        && isoDate(row.date) && row.date >= from && row.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+    }
+    function benchmarkSessionLevels(sessions, from) {
+      let start = -1;
+      for (let i = 0; i < sessions.length && sessions[i].date <= from; i++) start = i;
+      const levels = [];
+      if (start < 0) return { levels, missingSession: null };
+      let lastClose = null;
+      for (const row of sessions.slice(start)) {
+        const price = Number(row.close), distribution = Number(row.amount ?? 0);
+        const split = row.to_factor == null && row.for_factor == null ? 1 : Number(row.to_factor) / Number(row.for_factor);
+        if (!positive(price) || !positive(split) || !Number.isFinite(distribution) || distribution < 0) {
+          return { levels, missingSession: row.date };
+        }
+        // The close and distributions are per post-split share. Reinvest each
+        // recorded distribution at the ex-date close before subsequent flows.
+        const level = lastClose == null ? price : levels.at(-1).price * split * (price + distribution) / lastClose;
+        if (!positive(level)) return { levels, missingSession: row.date };
+        levels.push({ date: row.date, price: level });
+        lastClose = price;
+      }
+      return { levels, missingSession: null };
+    }
+    function automaticBenchmarkRows(history, period, snapshots) {
+      const { from, to } = period;
+      const dates = new Set([from, to, ...snapshots.map(snapshot => snapshot.date), ...(period.ledger?.flows || []).map(flow => flow.date)]);
+      const { levels, missingSession, fx } = history;
+      let closeIndex = -1, rateIndex = -1;
+      const rows = [];
+      for (const date of [...dates].sort()) {
+        if (date < from || date > to || (missingSession && date >= missingSession)) continue;
+        while (levels[closeIndex + 1]?.date <= date) closeIndex++;
+        while (fx[rateIndex + 1]?.date <= date) rateIndex++;
+        const notBefore = Date.parse(date) - benchmarkLookbackDays * DAY_MS;
+        const close = levels[closeIndex], rate = fx[rateIndex];
+        if (!close || Date.parse(close.date) < notBefore) continue;
+        const observedFx = rate && Date.parse(rate.date) >= notBefore ? rate : null;
+        rows.push({ date, price: close.price, currency: "USD", returnType: "total",
+          priceDate: close.date, fxDate: observedFx?.date, fxToSgd: observedFx?.rate });
+      }
+      return rows;
+    }
+
+    function parseBenchmarkLevel(cells) {
+      const date = priceCsvDate(cells.date || "");
+      const index = activityText(cells.index).replace(/\s+/g, " ");
+      if (!date || !index) throw new Error("Supply a valid date and an index name.");
+      const legacy = Object.hasOwn(legacyBenchmarkCurrencies, index.toUpperCase()) ? legacyBenchmarkCurrencies[index.toUpperCase()] : "";
+      const currency = (cells.currency || legacy).toUpperCase();
+      const returnType = (cells.return_type || (legacy ? "price" : "unspecified")).toLowerCase();
+      if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Enter the three-letter index currency.");
+      if (!Object.hasOwn(benchmarkReturnLabels, returnType)) throw new Error("Use price or total for the return type.");
+      const price = activityNumber(cells.price, "index level");
+      const fxToSgd = cells.fx_to_sgd ? activityNumber(cells.fx_to_sgd, "SGD exchange rate") : null;
+      if (currency === "SGD" && fxToSgd != null && fxToSgd !== 1) throw new Error("Use 1 as the SGD-to-SGD rate.");
+      return { date, index, price, currency, returnType, fxToSgd, inferred: Boolean(legacy && (!cells.currency || !cells.return_type)) };
+    }
+    function parseBenchmarkCsv(source) {
+      const [header, ...body] = readCsv(source);
+      const names = header?.values.map(name => name.toLowerCase()) || [];
+      if (new Set(names).size !== names.length || benchmarkColumns.slice(0, 3).some(name => !names.includes(name))) {
+        throw new Error("Use a benchmark CSV with one column each for date, index and price.");
+      }
+      const byLevel = new Map(), issues = [], conflicts = new Set();
+      let repeated = 0;
+      for (const { line, values } of body) {
+        try {
+          if (values.length !== names.length) throw new Error("Column count differs from the header.");
+          const entry = parseBenchmarkLevel(Object.fromEntries(names.map((name, index) => [name, values[index]])));
+          const key = benchmarkLevelKey(entry);
+          if (conflicts.has(key)) continue;
+          const previous = byLevel.get(key);
+          if (previous && (entry.price !== previous.entry.price
+            || (entry.fxToSgd != null && previous.entry.fxToSgd != null && entry.fxToSgd !== previous.entry.fxToSgd))) {
+            conflicts.add(key);
+            byLevel.delete(key);
+            throw new Error(`Conflicts with line ${previous.line}. Both levels are skipped.`);
+          }
+          if (previous) {
+            repeated++;
+            entry.fxToSgd ??= previous.entry.fxToSgd;
+            entry.inferred &&= previous.entry.inferred;
+          }
+          byLevel.set(key, { line, entry });
+        } catch (error) { issues.push(`Line ${line} · ${error.message}`); }
+      }
+      return { levels: [...byLevel.values()].map(value => value.entry), issues, repeated };
+    }
+    function parseBenchmarkData(data) {
+      if (!Array.isArray(data)) throw new Error("Invalid benchmark levels.");
+      const keys = new Set();
+      return data.map(row => {
+        if (!isBackupObject(row) || !isoDate(row.date) || typeof row.index !== "string" || !row.index.trim()
+          || !positive(row.price) || typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency)
+          || !Object.hasOwn(benchmarkReturnLabels, row.returnType)
+          || typeof row.inferred !== "boolean" || (row.fxToSgd != null && (!positive(row.fxToSgd) || (row.currency === "SGD" && row.fxToSgd !== 1)))) {
+          throw new Error("Invalid benchmark level.");
+        }
+        const key = benchmarkLevelKey(row);
+        if (keys.has(key)) throw new Error("Duplicate benchmark date.");
+        keys.add(key);
+        return row;
+      });
+    }
+    function readBenchmarkLevels() {
+      try {
+        const raw = localStorage.getItem(BENCHMARK_KEY);
+        return raw === null ? [] : parseBenchmarkData(JSON.parse(raw));
+      } catch { throw new Error("This browser could not read the saved benchmarks."); }
+    }
+    function groupBenchmarkLevels(levels) {
+      const series = new Map();
+      for (const level of levels) {
+        const key = benchmarkSeriesKey(level);
+        if (!series.has(key)) series.set(key, []);
+        series.get(key).push(level);
+      }
+      for (const levels of series.values()) levels.sort((a, b) => a.date.localeCompare(b.date));
+      return [...series].sort(([, a], [, b]) => a[0].index.localeCompare(b[0].index)
+        || a[0].returnType.localeCompare(b[0].returnType) || a[0].currency.localeCompare(b[0].currency));
+    }
+    function mergeBenchmarkLevels(saved, imported) {
+      const levels = new Map(saved.map(level => [benchmarkLevelKey(level), level]));
+      let added = 0, updated = 0, duplicates = imported.repeated;
+      for (const entry of imported.levels) {
+        const key = benchmarkLevelKey(entry), previous = levels.get(key);
+        const next = { ...entry, fxToSgd: entry.fxToSgd ?? previous?.fxToSgd ?? null,
+          inferred: entry.inferred && (previous?.inferred ?? true) };
+        if (!previous) added++;
+        else if (previous.price !== next.price || previous.fxToSgd !== next.fxToSgd || previous.inferred !== next.inferred) updated++;
+        else { duplicates++; continue; }
+        levels.set(key, next);
+      }
+      return { levels: [...levels.values()], added, updated, duplicates };
+    }
+    function benchmarkSimulation(series, snapshots, { from, to, opening, flows, useSnapshotFx = true }) {
+      const fxByDate = new Map(snapshots.map(snapshot => [snapshot.date, snapshot.positions?.fx]));
+      const levels = new Map();
+      for (const quote of series) {
+        if (quote.date < from || quote.date > to) continue;
+        const savedFx = useSnapshotFx ? number(fxByDate.get(quote.date)?.[quote.currency]) : 0;
+        const fx = quote.currency === "SGD" ? 1 : quote.fxToSgd ?? savedFx;
+        const level = quote.price * fx;
+        levels.set(quote.date, positive(level) ? level : null);
+      }
+      const dailyFlows = new Map();
+      for (const { date, cents } of flows) dailyFlows.set(date, (dailyFlows.get(date) || 0) + cents);
+      const dates = new Set([from, to, ...[...dailyFlows].filter(([, cents]) => cents !== 0).map(([date]) => date)]);
+      const missingLevels = [], missingFx = [];
+      for (const date of [...dates].sort()) {
+        if (!levels.has(date)) missingLevels.push(date);
+        else if (levels.get(date) == null) missingFx.push(date);
+      }
+      const startLevel = levels.get(from), finalLevel = levels.get(to);
+      const indexMove = startLevel && finalLevel ? finalLevel / startLevel - 1 : NaN;
+      const result = { indexMove: Number.isFinite(indexMove) ? indexMove : null, missingLevels, missingFx,
+        values: null, closing: null, rate: null, issue: "" };
+      if (missingLevels.length || missingFx.length || opening == null) return result;
+      if (opening < 0) return { ...result, issue: "The benchmark simulation needs a starting portfolio value of zero or more." };
+
+      let units = opening / startLevel;
+      const values = new Map();
+      for (const [date, level] of [...levels].sort(([a], [b]) => a.localeCompare(b))) {
+        if (level == null) continue;
+        const balance = Math.round(units * level + (dailyFlows.get(date) || 0));
+        if (!Number.isSafeInteger(balance)) return { ...result, issue: "The benchmark valuation is outside the supported range." };
+        if (balance < 0) return { ...result, issue: `The withdrawal on ${dateLabel(date)} exceeds the simulated benchmark value.` };
+        units += (dailyFlows.get(date) || 0) / level;
+        units = Math.max(0, units);
+        values.set(date, balance);
+      }
+      const closing = values.get(to);
+      return { ...result, values, closing, rate: moneyWeightedPerformance(from, to, opening, closing, flows) };
+    }
+
+    const benchmarkSpread = new Intl.NumberFormat("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" });
+    const benchmarkMarketCache = new Map();
+    let benchmarkMarket = null;
+    let benchmarkSeries = new Map();
+
+    function cancelBenchmarkMarket() {
+      benchmarkMarket?.controller?.abort();
+      benchmarkMarket = null;
+    }
+    async function loadBenchmarkMarket(request, symbol, { from, to }) {
+      const { controller, key } = request;
+      const timeout = setTimeout(() => controller.abort(), 35_000);
+      try {
+        const historyFrom = benchmarkDateString(Math.max(Date.parse("0000-01-01"), Date.parse(from) - benchmarkLookbackDays * DAY_MS));
+        const [sessions, fx] = await Promise.all([
+          fetchBenchmarkSessions(symbol, historyFrom, to, controller.signal),
+          fetchBenchmarkExchangeRates(historyFrom, to, controller.signal)
+        ]);
+        if (benchmarkMarket !== request) return;
+        request.history = { ...benchmarkSessionLevels(sessions, from), fx };
+        if (benchmarkMarketCache.size >= 8) benchmarkMarketCache.delete(benchmarkMarketCache.keys().next().value);
+        benchmarkMarketCache.set(key, { history: request.history, at: Date.now() });
+      } catch (error) {
+        if (benchmarkMarket !== request) return;
+        request.error = controller.signal.aborted ? "The history request timed out. Refresh Benchmark to try again."
+          : error.status === 429 ? "The data service is limiting requests. Try refreshing in a moment."
+          : "The history could not be loaded. Refresh Benchmark or import a CSV.";
+        controller.abort();
+      } finally {
+        clearTimeout(timeout);
+        request.controller = null;
+        if (benchmarkMarket === request && $("#investment-performance-dialog").open) renderInvestmentPerformance();
+      }
+    }
+    function benchmarkMarketFor(symbol, period) {
+      const key = `${symbol}/${period.from}/${period.to}`;
+      if (benchmarkMarket?.key === key) return benchmarkMarket;
+      cancelBenchmarkMarket();
+      const cached = benchmarkMarketCache.get(key);
+      if (cached && Date.now() - cached.at < 15 * 60_000) {
+        benchmarkMarket = { key, history: cached.history };
+        return benchmarkMarket;
+      }
+      benchmarkMarketCache.delete(key);
+      const request = { key, controller: new AbortController() };
+      benchmarkMarket = request;
+      loadBenchmarkMarket(request, symbol, period);
+      return request;
+    }
+    function refreshBenchmarkSelector() {
+      const select = $("#benchmark-series"), previous = select.value, empty = $("#benchmark-empty");
+      try {
+        benchmarkSeries = new Map(groupBenchmarkLevels(readBenchmarkLevels()));
+        empty.textContent = "";
+      } catch (error) {
+        benchmarkSeries = new Map();
+        empty.textContent = error.message;
+      }
+      const option = (key, label) => `<option value="${escapeHTML(key)}">${escapeHTML(label)}</option>`;
+      const group = (label, options) => `<optgroup label="${escapeHTML(label)}">${options.join("")}</optgroup>`;
+      const fixed = automaticBenchmarkGroups.map(([label, choices]) =>
+        group(label, choices.map(([symbol, name]) => option(`auto:${symbol}`, `${name} (${symbol})`))));
+      const local = group("Singapore and Asian benchmarks · CSV", [...csvBenchmarkPresets].map(([symbol, preset]) =>
+        option(`csv:${symbol}`, preset.label)));
+      const imported = [...benchmarkSeries].map(([key, rows]) => {
+        const { index, currency, returnType } = rows[0];
+        const label = `${index} · ${currency} · ${benchmarkReturnLabels[returnType].split(" (")[0]}`;
+        return option(key, label);
+      });
+      select.innerHTML = [option("", "Choose a benchmark"), ...fixed, local,
+        imported.length ? group("Imported benchmarks", imported) : ""].join("");
+      if ([...select.options].some(choice => choice.value === previous)) select.value = previous;
+    }
+    function renderBenchmarkChart(period, opening, closing, simulation) {
+      const canvas = $("#benchmark-chart");
+      window.Chart?.getChart(canvas)?.destroy();
+      $("#benchmark-plot").classList.toggle("hidden", !simulation?.values);
+      if (!simulation?.values) return;
+      $("#benchmark-values").textContent = `Closing values · Portfolio ${performanceMoney(closing)} · Benchmark ${performanceMoney(simulation.closing)}`;
+      if (!window.Chart) return;
+      const firstDay = Date.parse(period.from);
+      const points = [];
+      for (const snapshot of performanceReview.snapshots) {
+        const benchmark = simulation.values.get(snapshot.date);
+        if (benchmark == null) continue;
+        let portfolio = snapshot.date === period.from ? opening : snapshot.date === period.to ? closing : null;
+        if (portfolio == null) {
+          const cash = performanceCashValue(performanceReview.settings.cash[snapshot.date], performanceCashChoices(snapshot));
+          const holdings = performanceHoldings(snapshot).cents;
+          if (cash != null && holdings != null) portfolio = cash + holdings;
+        }
+        if (portfolio != null) points.push({ x: (Date.parse(snapshot.date) - firstDay) / DAY_MS, portfolio, benchmark });
+      }
+      const chartDate = days => dateLabel(new Date(firstDay + days * DAY_MS).toISOString().slice(0, 10));
+      new Chart(canvas, {
+        type: "line",
+        data: { datasets: [["Portfolio", "portfolio", "#0b877a", []], ["Benchmark", "benchmark", "#3562b5", [5, 4]]]
+          .map(([label, key, color, dash]) => ({ label, data: points.map(point => ({ x: point.x, y: point[key] / 100 })),
+            borderColor: color, backgroundColor: color, borderDash: dash, pointRadius: 3, tension: 0 })) },
+        options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+          scales: { x: { type: "linear", ticks: { precision: 0, maxTicksLimit: 5, callback: chartDate }, grid: { display: false } },
+            y: { ticks: { callback: value => money(value) } } },
+          plugins: { tooltip: { callbacks: { title: items => items.length ? chartDate(items[0].parsed.x) : "",
+            label: item => `${item.dataset.label} ${sgdMoney.format(item.parsed.y)}` } } } }
+      });
+    }
+    function renderBenchmarkMarketDates(rows) {
+      const details = $("#benchmark-market-dates");
+      const earlier = rows.flatMap(row => {
+        const dates = [];
+        if (row.priceDate && row.priceDate !== row.date) dates.push(`close ${dateLabel(row.priceDate)}`);
+        if (row.fxDate && row.fxDate !== row.date) dates.push(`FX ${dateLabel(row.fxDate)}`);
+        return dates.length ? [`<li>${dateLabel(row.date)} used ${dates.join(" and ")}.</li>`] : [];
+      });
+      details.classList.toggle("hidden", !earlier.length);
+      $("#benchmark-date-rows").innerHTML = earlier.join("");
+    }
+    function renderBenchmarkComparison(period, opening = null, closing = null, portfolioRate = null, confirmed = false) {
+      const choice = $("#benchmark-series").value;
+      const symbol = choice.startsWith("auto:") ? choice.slice(5) : "";
+      const csvCode = choice.startsWith("csv:") ? choice.slice(4) : "";
+      const csvPreset = csvBenchmarkPresets.get(csvCode);
+      let rows = benchmarkSeries.get(choice);
+      let notes = "", sources = "", message = "", missingSession = null, loading = false;
+      if (symbol) {
+        notes = "ETF total-return estimate in SGD. Includes splits and reinvests recorded distributions. Uses the latest close and FX rate on or before each date, up to seven days earlier.";
+        sources = 'ETF data from <a href="https://www.dolthub.com/repositories/post-no-preference/stocks" target="_blank" rel="noopener noreferrer">DoltHub</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>). ECB exchange rates via <a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer">Frankfurter</a>.';
+        if (period && period.to <= todayISO()) {
+          const market = benchmarkMarketFor(symbol, period);
+          loading = Boolean(market.controller);
+          if (market.history) {
+            rows = automaticBenchmarkRows(market.history, period, performanceReview.snapshots);
+            missingSession = market.history.missingSession;
+          } else {
+            message = market.error || "Loading market history…";
+          }
+        } else {
+          cancelBenchmarkMarket();
+          message = period ? "Automatic history is available for today and earlier." : "Choose two saved snapshots to compare this benchmark.";
+        }
+      } else {
+        cancelBenchmarkMarket();
+        if (csvPreset) {
+          const aliases = [csvCode, ...csvPreset.aliases];
+          const matches = [...benchmarkSeries.values()].filter(([row]) =>
+            row.currency === csvPreset.currency && aliases.includes(row.index.toUpperCase()));
+          if (matches.length === 1) rows = matches[0];
+          if (!rows) {
+            notes = `Use Import Benchmark CSV. Enter ${csvCode} in the index column and ${csvPreset.currency} in the currency column.`;
+            sources = `<a href="${csvPreset.source}" target="_blank" rel="noopener noreferrer">Benchmark information</a>`;
+            if (matches.length > 1) message = "Choose the series you want under Imported benchmarks.";
+          }
+        }
+        if (rows) {
+          const { returnType, currency } = rows[0];
+          notes = ["Imported CSV", benchmarkReturnLabels[returnType], currency === "SGD" ? "SGD" : `${currency} converted to SGD using dated rates`].join(" · ");
+          if (rows.some(row => row.inferred)) notes += " · Standard index defaults used for the three-column CSV";
+          if (!period) message = "Choose two saved snapshots to compare this benchmark.";
+        }
+      }
+      $("#benchmark-series-info").textContent = notes;
+      $("#benchmark-sources").innerHTML = sources;
+      $("#benchmark-market-tools").classList.toggle("hidden", !symbol || !period || period.to > todayISO());
+      $("#benchmark-refresh").disabled = loading;
+      $("#benchmark-comparison").classList.toggle("hidden", !rows || !period);
+      renderBenchmarkMarketDates(symbol ? rows || [] : []);
+      $("#benchmark-portfolio-rate").textContent = portfolioRate == null ? "—" : performancePercent.format(portfolioRate);
+      $("#benchmark-rate").textContent = $("#benchmark-difference").textContent = $("#benchmark-index-move").textContent = "—";
+      const status = $("#benchmark-status");
+      if (!rows || !period) {
+        status.textContent = message;
+        renderBenchmarkChart();
+        return;
+      }
+      const ready = confirmed && opening != null && closing != null;
+      const result = benchmarkSimulation(rows, performanceReview.snapshots, { from: period.from, to: period.to,
+        opening: ready ? opening : null, flows: period.ledger?.flows || [], useSnapshotFx: !symbol });
+      $("#benchmark-index-move").textContent = result.indexMove == null ? "—" : performancePercent.format(result.indexMove);
+      $("#benchmark-rate").textContent = result.rate == null ? "—" : performancePercent.format(result.rate);
+      if (portfolioRate != null && result.rate != null) {
+        $("#benchmark-difference").textContent = `${benchmarkSpread.format(100 * (portfolioRate - result.rate))} pp`;
+      }
+      const messages = [];
+      if (!confirmed) messages.push("Confirm the cash-flow history for the matched comparison.");
+      else if (!ready) messages.push("Complete both portfolio valuations.");
+      const dateList = dates => dates.map(dateLabel).join(", ");
+      if (missingSession) messages.push(`ETF history is incomplete on ${dateLabel(missingSession)}. Try another period or import a CSV.`);
+      else if (result.missingLevels.length) messages.push(`Benchmark level needed for ${dateList(result.missingLevels)}.`);
+      if (result.missingFx.length) messages.push(`SGD exchange rate needed for ${dateList(result.missingFx)}.`);
+      if (result.issue) messages.push(result.issue);
+      if (result.values) messages.push("Returns use the same dated deposits and withdrawals. The chart shows matched saved snapshot dates in SGD.");
+      if (result.values && (portfolioRate == null || result.rate == null)) messages.push("A money-weighted rate is unavailable for this cash-flow pattern.");
+      status.textContent = messages.join(" ");
+      renderBenchmarkChart(period, opening, closing, result);
+    }
+
+    let benchmarkImportRequest = 0, benchmarkImportPlan = null;
+    function showBenchmarkImportReview(parsed, saved) {
+      const match = mergeBenchmarkLevels(saved, parsed);
+      benchmarkImportPlan = { parsed, basis: JSON.stringify(saved), match };
+      const { added, updated, duplicates } = match;
+      $("#benchmark-import-summary").textContent = `${added} new · ${updated} to update · ${duplicates} ${duplicates === 1 ? "duplicate" : "duplicates"} · ${parsed.issues.length} to check`;
+      $("#benchmark-import-review").classList.remove("hidden");
+      $("#benchmark-import-rows").innerHTML = groupBenchmarkLevels(parsed.levels).map(([, rows]) => {
+        const first = rows[0];
+        const dates = rows.length > 1 ? `${dateLabel(first.date)} – ${dateLabel(rows.at(-1).date)}` : dateLabel(first.date);
+        const basis = `${first.currency} · ${benchmarkReturnLabels[first.returnType]}`;
+        return `<tr><th scope="row">${escapeHTML(first.index)}</th><td>${escapeHTML(basis)}</td><td>${dates}</td><td class="number">${rows.length}</td></tr>`;
+      }).join("");
+      $("#benchmark-import-check").classList.toggle("hidden", !parsed.issues.length);
+      $("#benchmark-import-check").open = Boolean(parsed.issues.length);
+      $("#benchmark-import-issues").innerHTML = parsed.issues.map(issue => `<li>${escapeHTML(issue)}</li>`).join("");
+      $("#benchmark-import-save").disabled = added + updated === 0;
+    }
+    async function previewBenchmarkFile(file) {
+      const request = ++benchmarkImportRequest, dialog = $("#benchmark-import-dialog");
+      benchmarkImportPlan = null;
+      $("#benchmark-import-save").disabled = true;
+      $("#benchmark-import-review").classList.add("hidden");
+      $("#benchmark-import-error").textContent = "";
+      $("#benchmark-import-summary").textContent = file ? "Reading CSV…" : "";
+      if (!file) return;
+      try {
+        const contents = await file.text();
+        if (!dialog.open || request !== benchmarkImportRequest) return;
+        showBenchmarkImportReview(parseBenchmarkCsv(contents), readBenchmarkLevels());
+      } catch (error) {
+        if (dialog.open && request === benchmarkImportRequest) {
+          $("#benchmark-import-summary").textContent = "";
+          $("#benchmark-import-error").textContent = error.message;
+        }
+      }
+    }
+    async function applyBenchmarkImport() {
+      const plan = benchmarkImportPlan, dialog = $("#benchmark-import-dialog"), button = $("#benchmark-import-save");
+      if (!plan || button.disabled) return;
+      button.disabled = true;
+      try {
+        const imported = await withInvestmentDataLock(() => {
+          if (!dialog.open || plan !== benchmarkImportPlan) return false;
+          const saved = readBenchmarkLevels();
+          if (JSON.stringify(saved) !== plan.basis) {
+            showBenchmarkImportReview(plan.parsed, saved);
+            $("#benchmark-import-error").textContent = "Saved levels changed. Review the refreshed import before saving.";
+            return false;
+          }
+          localStorage.setItem(BENCHMARK_KEY, JSON.stringify(plan.match.levels));
+          return true;
+        });
+        if (!imported) return;
+        dialog.close();
+        refreshBenchmarkSelector();
+        const series = groupBenchmarkLevels(plan.parsed.levels);
+        if (series.length === 1) $("#benchmark-series").value = series[0][0];
+        if (performanceReview?.period) renderInvestmentPerformance();
+        else renderBenchmarkComparison();
+      } catch (error) {
+        if (dialog.open && plan === benchmarkImportPlan) {
+          $("#benchmark-import-error").textContent = error.message;
+          button.disabled = false;
+        }
+      }
+    }
+    function bindBenchmarkImport() {
+      $("#benchmark-import").addEventListener("click", () => {
+        $("#benchmark-file").value = "";
+        previewBenchmarkFile();
+        $("#benchmark-import-dialog").showModal();
+      });
+      $("#benchmark-file").addEventListener("change", event => previewBenchmarkFile(event.target.files?.[0]));
+      $("#benchmark-template").addEventListener("click", () =>
+        downloadFile("benchmark-template.csv", benchmarkColumns.join(",") + "\r\n", "text/csv;charset=utf-8"));
+      $("#benchmark-import-form").addEventListener("submit", event => {
+        event.preventDefault();
+        applyBenchmarkImport();
+      });
+      $("#benchmark-series").addEventListener("change", () => {
+        if (performanceReview?.period) renderInvestmentPerformance();
+        else renderBenchmarkComparison();
+      });
+      $("#benchmark-refresh").addEventListener("click", () => {
+        if (!benchmarkMarket || benchmarkMarket.controller || !performanceReview?.period) return;
+        benchmarkMarketCache.delete(benchmarkMarket.key);
+        cancelBenchmarkMarket();
+        renderInvestmentPerformance();
+      });
+      $("#investment-performance-dialog").addEventListener("close", event => {
+        if (!event.currentTarget.open) cancelBenchmarkMarket();
+      });
+    }
+
     let performanceReview = null;
     function renderPerformanceEndpoint(endpoint, setting) {
       const { kind, snapshot, holdings, choices } = endpoint;
@@ -2750,6 +3372,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       else if (!portfolioKnown) messages.push("Choose investment cash for both dates.");
       if (gain != null && rate == null) messages.push("Rate unavailable for this cash-flow pattern.");
       $("#performance-availability").textContent = messages.join(" ");
+      renderBenchmarkComparison(period, opening.value, closing.value, rate, confirmed);
     }
     function refreshPerformanceFlows(restoreConfirmation = false) {
       const period = performanceReview?.period;
@@ -2786,7 +3409,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       $("#performance-range-status").textContent = snapshots.length < 2 ? "Save two snapshots to review investment performance."
         : valid ? "" : "Choose a closing snapshot after the opening date.";
       performanceReview.period = null;
-      if (!valid) return;
+      if (!valid) {
+        renderBenchmarkComparison();
+        return;
+      }
       const endpoints = [["opening", opening], ["closing", closing]].map(([kind, snapshot]) =>
         ({ kind, snapshot, holdings: performanceHoldings(snapshot), choices: performanceCashChoices(snapshot) }));
       performanceReview.period = { from, to, key: `${from}/${to}`, endpoints };
@@ -2799,6 +3425,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const modal = $("#investment-performance-dialog");
       const from = $("#performance-from"), to = $("#performance-to");
       const previous = [from.value, to.value];
+      refreshBenchmarkSelector();
       try {
         const snapshots = loadTracker().snapshots.filter(snapshot => isoDate(snapshot.date)).sort((a, b) => a.date.localeCompare(b.date));
         const dates = [...new Set(snapshots.map(snapshot => snapshot.date))];
@@ -2816,6 +3443,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         $("#performance-save-status").textContent = "";
         $("#performance-save").disabled = true;
         $("#performance-error").textContent = error.message;
+        renderBenchmarkComparison();
       }
       if (!modal.open) modal.showModal();
     }
@@ -2859,6 +3487,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       }
     }
     function bindInvestmentPerformance() {
+      bindBenchmarkImport();
       $("#investment-performance").addEventListener("click", () => openInvestmentPerformance());
       $("#performance-dates").addEventListener("change", selectPerformancePeriod);
       $("#performance-period").addEventListener("input", () => {
@@ -2876,6 +3505,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           $("#performance-save-status").textContent = "";
           refreshPerformanceFlows();
         }
+        if (event.key === BENCHMARK_KEY) {
+          refreshBenchmarkSelector();
+          if (performanceReview?.period) renderInvestmentPerformance();
+          else renderBenchmarkComparison();
+        }
         if (event.key === PERFORMANCE_KEY || event.key === TRACKER_KEY || event.key === null) openInvestmentPerformance(true);
       });
       document.addEventListener("backup-restored", () => {
@@ -2884,13 +3518,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
 
     function exportBackup() {
-      let investmentActivity, investmentPerformance;
+      let investmentActivity, investmentPerformance, benchmarks;
       try {
         investmentActivity = readInvestmentActivity();
         investmentPerformance = readInvestmentPerformance();
+        benchmarks = readBenchmarkLevels();
       }
       catch (error) { setMarketStatus(error.message, true); return; }
-      const backup = { version: 1, exportedAt: new Date().toISOString(), tracker, investmentActivity, investmentPerformance };
+      const backup = { version: 1, exportedAt: new Date().toISOString(), tracker, investmentActivity, investmentPerformance, benchmarks };
       // Preserve older browser-local drafts when an existing user moves a backup to another device.
       const savedPosts = safeRead(BLOG_DRAFT_KEY, null);
       if (Array.isArray(savedPosts)) backup.blogPosts = savedPosts;
@@ -3002,6 +3637,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           const reviews = parsePerformanceData(data.investmentPerformance);
           sections.push("investment performance reviews");
           replacements.push([PERFORMANCE_KEY, JSON.stringify(reviews)]);
+        }
+        if (Object.hasOwn(data, "benchmarks")) {
+          const levels = parseBenchmarkData(data.benchmarks);
+          sections.push("saved benchmarks");
+          replacements.push([BENCHMARK_KEY, JSON.stringify(levels)]);
         }
         const replace = new Intl.ListFormat("en-SG").format(sections);
         if (!confirm(`Restore this backup and replace this browser’s ${replace}?`)) return;
