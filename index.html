@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-qieDbvLyDkN+4MQLOEK8KnmNtsZC6zFodVcpv0wpZF0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-h4qJJORZslmU5iQsTEDvPfYVEn4uNQYDxHHdL4/X6kQ='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -169,6 +169,23 @@
     .allocation-list meter { width: 100%; height: 10px; display: block; margin-top: 4px; }
     .allocation-list meter::-webkit-meter-optimum-value { background: var(--teal); }
     .allocation-list meter::-moz-meter-bar { background: var(--teal); }
+    #allocation-targets { scroll-margin-top: 116px; }
+    #allocation-targets .panel-head { flex-wrap: wrap; }
+    #allocation-targets .snapshot-review-table { min-width: 540px; }
+    #allocation-targets td.number { white-space: nowrap; }
+    #allocation-target-status:empty, #allocation-save-status:empty { display: none; }
+    #allocation-issues { margin: 10px 0; }
+    #allocation-issues ul { margin: 6px 0 0; padding-left: 20px; }
+    .allocation-contribution { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+    .allocation-contribution .field { width: min(100%, 245px); }
+    .allocation-contribution h3 { margin: 0 0 10px; }
+    .allocation-weight-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); gap: 10px; }
+    .allocation-weight-fields .field { min-width: 0; }
+    #allocation-settings-dialog fieldset { margin: 14px 0 0; padding: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 9px; }
+    #allocation-settings-dialog legend { font-weight: 750; padding: 0 5px; }
+    #allocation-settings-dialog fieldset p { margin: 0 0 8px; }
+    .allocation-class-fields { display: grid; gap: 8px; }
+    .allocation-class-fields .field { min-width: 0; }
     #investment-holdings-body [data-field="description"] { min-width: 150px; }
     #investment-table table { min-width: 1020px; }
     #investment-fixed-income-table table { min-width: 790px; }
@@ -401,6 +418,7 @@
           <button id="investment-refresh-market" class="button secondary" type="button">Refresh FX Rates</button>
           <button class="button" type="button" data-closing-prices>Refresh Closing Prices</button>
           <button class="button secondary" type="button" data-price-import>Import Prices</button>
+          <button class="button secondary" type="button" data-nav="allocation-targets">Allocation Targets</button>
           <button class="button secondary" type="button" data-nav="investment-activity">Investment Activity</button>
           <button id="investment-save-snapshot" class="button secondary" type="button">Save Snapshot</button>
           <button id="investment-resume-work" class="button secondary hidden" type="button">Return to working figures</button>
@@ -432,6 +450,48 @@
           <div class="table-wrap" id="investment-fixed-income-table"><table><thead><tr><th scope="col">Holding</th><th scope="col">Units</th><th scope="col">Unit price</th><th scope="col">Currency</th><th scope="col">Cost basis (SGD)</th><th scope="col" class="number">Value (SGD)</th><th scope="col" class="number">Allocation</th><th scope="col" class="number">Unrealised gain/loss</th><th scope="col" aria-label="Actions"></th></tr></thead><tbody id="investment-bonds-body"></tbody></table></div>
           <p class="muted small" id="investment-fixed-income-empty">No fixed income holdings match this view.</p>
           <button class="button quiet add-row" data-add="bonds" aria-label="Add fixed income holding">Add</button>
+        </section>
+        <section id="allocation-targets" class="panel" aria-labelledby="allocation-targets-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="allocation-targets-title" tabindex="-1">Allocation Targets</h2>
+              <p id="allocation-valuation"></p>
+            </div>
+            <button id="allocation-settings" class="button secondary" type="button">Edit Targets</button>
+          </div>
+          <p id="allocation-save-status" class="status small" role="status"></p>
+          <p id="allocation-target-status" class="small muted" role="status"></p>
+          <details id="allocation-issues" class="hidden" open>
+            <summary id="allocation-issues-title">Review portfolio data</summary>
+            <ul id="allocation-issue-list" class="small"></ul>
+          </details>
+          <div class="table-wrap" role="region" aria-label="Allocation targets table" tabindex="0">
+            <table class="snapshot-review-table">
+              <thead><tr><th scope="col">Asset class</th><th scope="col" class="number">Value (SGD)</th>
+                <th scope="col" class="number">Current</th><th scope="col" class="number">Target</th>
+                <th scope="col" class="number">Gap (pp)</th><th scope="col" class="number">Gap (SGD)</th></tr></thead>
+              <tbody id="allocation-target-rows"></tbody>
+            </table>
+          </div>
+          <div class="allocation-contribution" aria-labelledby="allocation-contribution-title">
+            <h3 id="allocation-contribution-title">Contribution Preview</h3>
+            <div class="field">
+              <label for="allocation-contribution">New contribution (SGD)</label>
+              <input id="allocation-contribution" type="number" min="0.01" step="0.01" placeholder="0.00"
+                aria-describedby="allocation-contribution-status">
+            </div>
+            <p id="allocation-contribution-status" class="small muted" role="status"></p>
+            <div id="allocation-projection" class="hidden">
+              <p id="allocation-projection-total" class="small"></p>
+              <div class="table-wrap" role="region" aria-label="Contribution split table" tabindex="0">
+                <table class="snapshot-review-table">
+                  <thead><tr><th scope="col">Asset class</th><th scope="col" class="number">Add (SGD)</th>
+                    <th scope="col" class="number">After contribution</th><th scope="col" class="number">Gap after (pp)</th></tr></thead>
+                  <tbody id="allocation-projection-rows"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </section>
         <div class="investment-breakdown">
           <section class="panel" aria-labelledby="investment-allocation-title">
@@ -485,6 +545,32 @@
       <nav id="calculator-nav" class="calculator-nav" aria-label="Choose a calculator"></nav>
       <div id="calculator-tools"></div>
     </section>
+
+    <dialog id="allocation-settings-dialog" class="tracker-dialog" aria-labelledby="allocation-settings-title">
+      <form id="allocation-settings-form">
+        <h2 id="allocation-settings-title">Edit Allocation Targets</h2>
+        <fieldset>
+          <legend>Target weights</legend>
+          <div id="allocation-weight-fields" class="allocation-weight-fields"></div>
+          <output id="allocation-target-total" class="small" aria-live="polite"></output>
+        </fieldset>
+        <fieldset>
+          <legend>Holding classifications</legend>
+          <p class="small muted">Assign each fund to the asset class you want it to count toward.</p>
+          <div id="allocation-class-fields" class="allocation-class-fields"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Investment cash</legend>
+          <p class="small muted">Select any cash balances to include in your allocation.</p>
+          <div id="allocation-cash-choices"></div>
+        </fieldset>
+        <p id="allocation-settings-error" class="tracker-dialog-error small" role="alert"></p>
+        <div class="button-row">
+          <button class="button secondary" type="button" data-close-tracker-dialog>Cancel</button>
+          <button id="allocation-save" class="button" type="submit" disabled>Save Targets</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="start-month-dialog" class="tracker-dialog" aria-labelledby="start-month-title" aria-describedby="start-month-description">
       <form id="start-month-form">
@@ -873,6 +959,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     const ACTIVITY_KEY = TRACKER_KEY + "-investment-activity";
     const PERFORMANCE_KEY = TRACKER_KEY + "-investment-performance";
     const BENCHMARK_KEY = TRACKER_KEY + "-benchmarks";
+    const ALLOCATION_KEY = TRACKER_KEY + "-allocation-targets";
     const BLOG_DRAFT_KEY = "steady-compass-blog-drafts-v1";
     const MARKET_CACHE_KEY = "steady-compass-market-cache-v1";
     const FX_CURRENCIES = ["USD", "EUR", "GBP"];
@@ -1254,6 +1341,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         return `<li><span><strong>${escapeHTML(group.name)}</strong><span>${investmentPercent.format(weight)}</span></span><meter min="0" max="1" value="${weight}" aria-hidden="true"></meter></li>`;
       }).join("") : "";
       $("#investment-allocation-empty").classList.toggle("hidden", Boolean(exposure));
+      renderAllocationTargets(book, date);
     }
     function renderTracker() {
       const book = selectedSnapshot?.positions || tracker;
@@ -3517,15 +3605,268 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       });
     }
 
+    const allocationClasses = { equities: "Equities", fixedIncome: "Fixed Income", crypto: "Crypto", cash: "Cash", other: "Other" };
+    const allocationClassKeys = Object.keys(allocationClasses);
+    const allocationPercentage = new Intl.NumberFormat("en-SG", { style: "percent", maximumFractionDigits: 2 });
+    const allocationPoints = new Intl.NumberFormat("en-SG", { signDisplay: "exceptZero", maximumFractionDigits: 2 });
+    const emptyAllocationSettings = () => ({ targets: null, classifications: {}, cashKeys: [] });
+
+    function parseAllocationSettings(settings) {
+      if (!isBackupObject(settings)) throw new Error("Invalid allocation settings.");
+      const { targets, classifications, cashKeys } = settings;
+      const validTargets = targets === null || (isBackupObject(targets)
+        && Object.keys(targets).length === allocationClassKeys.length
+        && allocationClassKeys.every(key => Object.hasOwn(targets, key) && Number.isInteger(targets[key]) && targets[key] >= 0)
+        && Object.values(targets).reduce((sum, weight) => sum + weight, 0) === 10_000);
+      if (!validTargets || !isBackupObject(classifications)
+        || !Object.values(classifications).every(key => typeof key === "string" && Object.hasOwn(allocationClasses, key))
+        || !Array.isArray(cashKeys) || !cashKeys.every(key => typeof key === "string" && key)
+        || cashKeys.length !== new Set(cashKeys).size) {
+        throw new Error("Invalid allocation settings.");
+      }
+      return { targets, classifications, cashKeys };
+    }
+    function readAllocationSettings(raw = localStorage.getItem(ALLOCATION_KEY)) {
+      return raw == null ? emptyAllocationSettings() : parseAllocationSettings(JSON.parse(raw));
+    }
+    function allocationHoldingKey(row) {
+      const ticker = String(row.ticker || "").trim().toUpperCase();
+      return JSON.stringify(ticker ? ["ticker", ticker, row.currency] : ["holding", row.id, row.currency]);
+    }
+    function defaultAllocationClass(row) {
+      return row.assetClass === "stock" ? "equities" : row.assetClass === "crypto" ? "crypto" : "";
+    }
+    function allocationHoldings(book) {
+      return investmentPositions(book).filter(position => position.units !== 0);
+    }
+    function allocationPortfolio(book, settings) {
+      const balances = Object.fromEntries(allocationClassKeys.map(key => [key, 0n]));
+      const issues = [];
+      if (!Array.isArray(book?.holdings) || !Array.isArray(book?.bonds)) {
+        return { values: {}, total: null, issues: ["This valuation has no saved investment breakdown."] };
+      }
+      for (const { row, section, units, value } of allocationHoldings(book)) {
+        const key = allocationHoldingKey(row);
+        const assetClass = section === "bonds" ? "fixedIncome"
+          : Object.hasOwn(settings.classifications, key) ? settings.classifications[key] : defaultAllocationClass(row);
+        const rowIssues = [];
+        if (!positive(number(row.price))) rowIssues.push("missing price");
+        if (row.currency !== "SGD" && !positive(number(book.fx?.[row.currency]))) {
+          rowIssues.push("missing " + (row.currency ? row.currency + " to SGD " : "") + "exchange rate");
+        }
+        if (!assetClass) rowIssues.push("missing asset class");
+        const cents = value == null ? null : performanceCents(value);
+        if (!rowIssues.length && (cents == null || !Number.isFinite(units))) rowIssues.push("value unavailable");
+        if (rowIssues.length) issues.push(holdingName(row, section) + " · " + rowIssues.join(", "));
+        else balances[assetClass] += BigInt(cents);
+      }
+      if (settings.cashKeys.length) {
+        const choices = new Map(performanceCashChoices({ positions: book }).map(choice => [choice.key, choice]));
+        let unavailable = false;
+        for (const key of settings.cashKeys) {
+          const choice = choices.get(key);
+          if (!choice) unavailable = true;
+          else if (choice.cents == null) issues.push(choice.label + " · balance or exchange rate unavailable");
+          else balances.cash += BigInt(choice.cents);
+        }
+        if (unavailable) issues.push("A selected cash account is unavailable for this valuation. Review the cash selection in Edit Targets.");
+      }
+      const total = Number(Object.values(balances).reduce((sum, value) => sum + value, 0n));
+      const values = Object.fromEntries(Object.entries(balances).map(([key, value]) => [key, Number(value)]));
+      if (![total, ...Object.values(values)].every(Number.isSafeInteger)) issues.push("The portfolio value is outside the supported range.");
+      return { values, total: issues.length ? null : total, issues };
+    }
+    function allocationSplit(portfolio, targets, contribution) {
+      if (portfolio.total == null || !Number.isSafeInteger(contribution) || contribution <= 0) return null;
+      const total = portfolio.total + contribution;
+      if (!Number.isSafeInteger(total) || total <= 0) return null;
+      // Use integer cents and basis points so allocation and rounding stay exact.
+      const rows = allocationClassKeys.map(key => {
+        const shortfall = BigInt(total) * BigInt(targets[key]) - BigInt(portfolio.values[key]) * 10_000n;
+        return { key, shortfall: shortfall > 0n ? shortfall : 0n, add: 0, remainder: 0n };
+      });
+      const shortfalls = rows.reduce((sum, row) => sum + row.shortfall, 0n);
+      let remaining = contribution;
+      for (const row of rows) {
+        const share = BigInt(contribution) * row.shortfall;
+        row.add = Number(share / shortfalls);
+        row.remainder = share % shortfalls;
+        remaining -= row.add;
+      }
+      // Award the remaining cents by fraction, breaking ties in display order.
+      rows.slice().sort((left, right) => left.remainder === right.remainder ? 0 : left.remainder > right.remainder ? -1 : 1)
+        .slice(0, remaining).forEach(row => row.add++);
+      const additions = rows.map(({ key, add }) => ({ key, add, value: portfolio.values[key] + add }));
+      return additions.every(row => Number.isSafeInteger(row.value)) ? { total, additions } : null;
+    }
+    function renderAllocationTargets(book = selectedSnapshot ? selectedSnapshot.positions : tracker,
+      date = selectedSnapshot?.date || tracker.valuationDate) {
+      let settings, storageIssue = "";
+      try { settings = readAllocationSettings(); }
+      catch {
+        settings = emptyAllocationSettings();
+        storageIssue = "Saved allocation settings could not be read.";
+      }
+      const portfolio = allocationPortfolio(book, settings);
+      const { values, total, issues } = portfolio;
+      const targets = settings.targets;
+      const complete = total != null;
+      $("#allocation-valuation").textContent = [dateLabel(date), selectedSnapshot ? "Saved snapshot" : "Working valuation",
+        complete ? "Portfolio " + performanceMoney(total) : ""].filter(Boolean).join(" · ");
+      $("#allocation-target-status").textContent = storageIssue || (issues.length ? "Complete the valuation to see allocation gaps."
+        : !targets ? "Set target weights to compare your allocation."
+        : total > 0 ? "A positive gap is above target." : "Percentage gaps require a positive portfolio value.");
+      $("#allocation-issues").classList.toggle("hidden", !issues.length);
+      $("#allocation-issues-title").textContent = issues.length === 1 ? "1 item to review" : issues.length + " items to review";
+      $("#allocation-issue-list").innerHTML = issues.map(issue => "<li>" + escapeHTML(issue) + "</li>").join("");
+      $("#allocation-target-rows").innerHTML = allocationClassKeys.map(key => {
+        const weight = total > 0 ? values[key] / total : null;
+        const target = targets ? targets[key] / 10_000 : null;
+        const gap = weight != null && target != null ? weight - target : null;
+        const amountGap = gap == null ? null : values[key] - Math.round(total * target);
+        return '<tr><th scope="row">' + allocationClasses[key] + '</th><td class="number">' + performanceMoney(complete ? values[key] : null)
+          + '</td><td class="number">' + (weight == null ? "—" : allocationPercentage.format(weight))
+          + '</td><td class="number">' + (target == null ? "—" : allocationPercentage.format(target))
+          + '</td><td class="number">' + (gap == null ? "—" : allocationPoints.format(gap * 100))
+          + '</td><td class="number">' + performanceSignedMoney(amountGap) + '</td></tr>';
+      }).join("");
+      const input = $("#allocation-contribution");
+      input.disabled = !complete || !targets;
+      const contribution = input.validity.valid ? performanceCents(input.valueAsNumber) : null;
+      const projection = input.disabled ? null : allocationSplit(portfolio, targets, contribution);
+      $("#allocation-contribution-status").textContent = issues.length ? "Resolve the items above to preview a contribution."
+        : !targets ? "Save targets to preview a contribution."
+        : projection ? "New money is split in proportion to each class’s SGD shortfall after the contribution."
+        : !input.value || !contribution ? "Enter a positive amount in SGD to preview the split."
+        : "The projected portfolio needs a positive value within the supported range.";
+      $("#allocation-projection").classList.toggle("hidden", !projection);
+      $("#allocation-projection-total").textContent = projection ? "Projected portfolio " + performanceMoney(projection.total) : "";
+      $("#allocation-projection-rows").innerHTML = projection ? projection.additions.map(({ key, add, value }) => {
+        const weight = value / projection.total;
+        const gap = weight - targets[key] / 10_000;
+        return '<tr><th scope="row">' + allocationClasses[key] + '</th><td class="number">' + performanceMoney(add)
+          + '</td><td class="number">' + allocationPercentage.format(weight)
+          + '</td><td class="number">' + allocationPoints.format(gap * 100) + '</td></tr>';
+      }).join("") : "";
+    }
+
+    let allocationEditor = null;
+    function allocationTargetInputs() {
+      const inputs = $$("[data-allocation-weight]");
+      const valid = inputs.every(input => input.validity.valid && input.value !== "");
+      const targets = Object.fromEntries(inputs.map(input => [input.dataset.allocationWeight, Math.round(input.valueAsNumber * 100)]));
+      const total = valid ? Object.values(targets).reduce((sum, value) => sum + value, 0) : null;
+      $("#allocation-target-total").textContent = total === null ? "Enter a target from 0% to 100% in each field."
+        : allocationPercentage.format(total / 10_000) + (total === 10_000 ? " total" : " total · targets must add up to 100%");
+      $("#allocation-save").disabled = total !== 10_000 || Boolean(allocationEditor?.saving);
+      return total === 10_000 ? targets : null;
+    }
+    function openAllocationSettings() {
+      const book = selectedSnapshot ? selectedSnapshot.positions : tracker;
+      try {
+        const raw = localStorage.getItem(ALLOCATION_KEY);
+        const settings = readAllocationSettings(raw);
+        allocationEditor = { raw, settings };
+        $("#allocation-weight-fields").innerHTML = allocationClassKeys.map(key =>
+          '<div class="field"><label for="allocation-weight-' + key + '">' + allocationClasses[key] + ' (%)</label>'
+          + '<input id="allocation-weight-' + key + '" data-allocation-weight="' + key + '" type="number" min="0" max="100" step="0.01" required value="'
+          + (settings.targets ? settings.targets[key] / 100 : 0) + '"></div>').join("");
+        const holdings = new Map(allocationHoldings(book).filter(position => position.section === "holdings")
+          .map(({ row }) => [allocationHoldingKey(row), row]));
+        $("#allocation-class-fields").innerHTML = holdings.size ? [...holdings].map(([key, row], index) => {
+          const selected = Object.hasOwn(settings.classifications, key) ? settings.classifications[key] : "";
+          const inferred = allocationClasses[defaultAllocationClass(row)];
+          const label = escapeHTML([holdingName(row, "holdings"), row.currency].filter(Boolean).join(" · "));
+          const options = allocationClassKeys.map(value => '<option value="' + value + '"' + (selected === value ? ' selected' : '')
+            + '>' + allocationClasses[value] + '</option>').join("");
+          return '<div class="field"><label for="allocation-class-' + index + '">' + label
+            + '</label><select id="allocation-class-' + index + '" data-allocation-class="' + escapeHTML(key)
+            + '"><option value="">' + (inferred ? "Automatic · " + inferred : "Choose asset class") + '</option>' + options + '</select></div>';
+        }).join("") : '<p class="small muted">No listed holdings in this valuation.</p>';
+        const cash = performanceCashChoices({ positions: book });
+        const unavailableCash = settings.cashKeys.filter(key => !cash.some(choice => choice.key === key));
+        if (unavailableCash.length) {
+          const currentCash = new Map(performanceCashChoices({ positions: tracker }).map(choice => [choice.key, choice.label]));
+          cash.push(...unavailableCash.map(key => ({ key, label: currentCash.get(key) || "Saved cash selection", cents: null })));
+        }
+        $("#allocation-cash-choices").innerHTML = cash.length ? cash.map(({ key, label, cents }) =>
+          '<label class="performance-balance"><input type="checkbox" value="' + escapeHTML(key) + '"'
+          + (settings.cashKeys.includes(key) ? " checked" : "") + '><span>' + escapeHTML(label) + ' · '
+          + (cents == null ? "Value unavailable" : performanceMoney(cents)) + '</span></label>').join("")
+          : '<p class="small muted">No cash balances in this valuation.</p>';
+        $("#allocation-settings-error").textContent = unavailableCash.length ? "One or more selected cash balances are unavailable on this date." : "";
+        $("#allocation-save-status").textContent = "";
+        allocationTargetInputs();
+        $("#allocation-settings-dialog").showModal();
+      } catch {
+        $("#allocation-save-status").textContent = "Saved allocation settings could not be opened.";
+      }
+    }
+    async function saveAllocationSettings() {
+      const editor = allocationEditor;
+      const targets = allocationTargetInputs();
+      if (!editor || editor.saving || !targets) return;
+      const classifications = new Map(Object.entries(editor.settings.classifications));
+      for (const input of $$("[data-allocation-class]")) {
+        const key = input.dataset.allocationClass;
+        if (input.value) classifications.set(key, input.value);
+        else classifications.delete(key);
+      }
+      const cashKeys = $$("#allocation-cash-choices input:checked").map(input => input.value);
+      const dialog = $("#allocation-settings-dialog");
+      editor.saving = true;
+      $("#allocation-save").disabled = true;
+      $("#allocation-settings-error").textContent = "";
+      try {
+        const saved = await withInvestmentDataLock(() => {
+          if (allocationEditor !== editor || !dialog.open) return false;
+          if (localStorage.getItem(ALLOCATION_KEY) !== editor.raw) {
+            throw new Error("Allocation settings changed in another tab. Reopen the editor to review them.");
+          }
+          const settings = parseAllocationSettings({ targets, classifications: Object.fromEntries(classifications), cashKeys });
+          localStorage.setItem(ALLOCATION_KEY, JSON.stringify(settings));
+          return true;
+        });
+        if (saved) {
+          dialog.close();
+          $("#allocation-save-status").textContent = "Allocation targets saved.";
+          renderAllocationTargets();
+        }
+      } catch (error) {
+        if (dialog.open && allocationEditor === editor) $("#allocation-settings-error").textContent = error.message;
+      } finally {
+        editor.saving = false;
+        if (dialog.open && allocationEditor === editor) allocationTargetInputs();
+      }
+    }
+    function bindAllocationTargets() {
+      $("#allocation-settings").addEventListener("click", openAllocationSettings);
+      $("#allocation-settings-form").addEventListener("input", event => {
+        if (event.target.matches("[data-allocation-weight]")) allocationTargetInputs();
+      });
+      $("#allocation-settings-form").addEventListener("submit", event => {
+        event.preventDefault();
+        saveAllocationSettings();
+      });
+      $("#allocation-settings-dialog").addEventListener("close", event => {
+        if (!event.target.open) allocationEditor = null;
+      });
+      $("#allocation-contribution").addEventListener("input", () => renderAllocationTargets());
+      window.addEventListener("storage", event => {
+        if (event.key === ALLOCATION_KEY || event.key === null) renderAllocationTargets();
+      });
+    }
+
     function exportBackup() {
-      let investmentActivity, investmentPerformance, benchmarks;
+      let investmentActivity, investmentPerformance, benchmarks, allocationTargets;
       try {
         investmentActivity = readInvestmentActivity();
         investmentPerformance = readInvestmentPerformance();
         benchmarks = readBenchmarkLevels();
+        allocationTargets = readAllocationSettings();
       }
       catch (error) { setMarketStatus(error.message, true); return; }
-      const backup = { version: 1, exportedAt: new Date().toISOString(), tracker, investmentActivity, investmentPerformance, benchmarks };
+      const backup = { version: 1, exportedAt: new Date().toISOString(), tracker, investmentActivity, investmentPerformance, benchmarks, allocationTargets };
       // Preserve older browser-local drafts when an existing user moves a backup to another device.
       const savedPosts = safeRead(BLOG_DRAFT_KEY, null);
       if (Array.isArray(savedPosts)) backup.blogPosts = savedPosts;
@@ -3642,6 +3983,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           const levels = parseBenchmarkData(data.benchmarks);
           sections.push("saved benchmarks");
           replacements.push([BENCHMARK_KEY, JSON.stringify(levels)]);
+        }
+        if (Object.hasOwn(data, "allocationTargets")) {
+          const settings = parseAllocationSettings(data.allocationTargets);
+          sections.push("allocation targets");
+          replacements.push([ALLOCATION_KEY, JSON.stringify(settings)]);
         }
         const replace = new Intl.ListFormat("en-SG").format(sections);
         if (!confirm(`Restore this backup and replace this browser’s ${replace}?`)) return;
@@ -4440,8 +4786,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
 
     function switchView(view) {
-      const activity = view === "investment-activity";
-      if (activity || view === "etf") view = "investments";
+      const investmentSection = ["investment-activity", "allocation-targets"].includes(view) ? view : "";
+      if (investmentSection || view === "etf") view = "investments";
       if (!document.getElementById(view + "-view")?.classList.contains("view")) view = "blog";
       $$(".view").forEach(section => section.classList.toggle("active", section.id === `${view}-view`));
       $$("[data-nav]").forEach(button => button.classList.toggle("active", button.dataset.nav === view));
@@ -4449,16 +4795,17 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (view === "investments") renderInvestmentTracker();
       if (view === "calculators") showCalculator(activeCalculator);
       if (view === "blog") { closeArticle(); renderBlog(); }
-      history.replaceState(null, "", activity ? "#investment-activity" : `#${view}`);
-      if (activity) {
-        $("#investment-activity-title").focus({ preventScroll: true });
-        $("#investment-activity").scrollIntoView();
+      history.replaceState(null, "", "#" + (investmentSection || view));
+      if (investmentSection) {
+        $("#" + investmentSection + "-title").focus({ preventScroll: true });
+        $("#" + investmentSection).scrollIntoView();
       } else window.scrollTo({ top: 0, behavior: "smooth" });
     }
     function bindEvents() {
       bindHistoricalCorrections();
       bindInvestmentActivity();
       bindInvestmentPerformance();
+      bindAllocationTargets();
       $("#comparison-dates").addEventListener("change", renderSnapshotComparison);
       $("#start-month-form").addEventListener("submit", event => {
         event.preventDefault();
