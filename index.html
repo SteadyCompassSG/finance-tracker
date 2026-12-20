@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-h4qJJORZslmU5iQsTEDvPfYVEn4uNQYDxHHdL4/X6kQ='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HMOfX05xVOPyLYQJx6Tlr865G130Ks2o7bwG/Ik0ay8=' 'sha256-/vF4lBkDSa0pxIdXMNhmpc4dCb6TwGCXtaAP55Our5Q=' 'sha256-RWUG51QjZaOtkiaVB9YydXrZXnB3113PgCAlYCQPMec='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.frankfurter.dev https://www.dolthub.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="A Singapore personal-finance blog with browser-local net worth and investment trackers and financial calculators."><title>Steady Compass — Singapore Finance</title><style id="site-style">
     :root {
       --ink: #102236;
       --muted: #607087;
@@ -275,6 +275,56 @@
     #benchmark-import-issues { padding-left: 20px; overflow-wrap: anywhere; }
     @media (max-width: 660px) { .performance-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 540px) { .performance-endpoints { grid-template-columns: minmax(0, 1fr); } }
+    .report-controls { margin-bottom: 22px; }
+    .report-controls .panel-head { align-items: center; flex-wrap: wrap; }
+    .report-controls h1 { font-size: clamp(1.7rem, 3.8vw, 2.55rem); }
+    .report-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end; }
+    .report-fields .field { min-width: 0; }
+    .report-sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: clamp(16px, 3vw, 32px); }
+    .report-heading { border-bottom: 2px solid var(--teal); padding-bottom: 12px; }
+    .report-heading p { margin: 4px 0 0; }
+    .report-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 16px 0; }
+    .report-summary .metric { box-shadow: none; padding: 12px; border-radius: 9px; }
+    .report-summary .metric strong { font-size: clamp(1.15rem, 2.6vw, 1.45rem); overflow-wrap: anywhere; }
+    .report-section { margin-top: 18px; min-width: 0; }
+    .report-section h3 { margin: 0 0 6px; }
+    .report-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+    .report-table { margin: 0; min-width: 0; font-size: .86rem; font-variant-numeric: tabular-nums; }
+    .report-table td, .report-table th { padding: 5px 7px; }
+    .report-table tbody th { text-transform: none; letter-spacing: 0; font-size: inherit; color: var(--ink); }
+    .report-table .number { white-space: nowrap; }
+    .report-wide-table { min-width: 460px; }
+    .report-notes { margin: 7px 0 0; padding-left: 19px; color: var(--muted); font-size: .84rem; }
+    .report-notes:empty, .report-note:empty, #month-report-status:empty { display: none; }
+    .report-note { margin: 6px 0 0; color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
+    @media (max-width: 660px) {
+      .report-fields, .report-pair { grid-template-columns: minmax(0, 1fr); }
+      .report-pair { gap: 0; }
+    }
+    @media (max-width: 435px) { .report-summary { grid-template-columns: minmax(0, 1fr); } }
+    @media print {
+      body.month-report-active { background: white; color: #172434; font-size: 10pt; line-height: 1.3; }
+      body.month-report-active .site-header, body.month-report-active main > :not(#month-end-report-view),
+      body.month-report-active .report-screen-only { display: none !important; }
+      body.month-report-active main { max-width: none; margin: 0; padding: 0; }
+      body.month-report-active #month-end-report-view { animation: none; transform: none; }
+      .report-sheet { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+      .report-heading { padding-bottom: 7px; }
+      .report-heading h2 { font-size: 19pt; }
+      .report-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 10px 0; break-inside: avoid; }
+      .report-summary .metric { padding: 7px; }
+      .report-summary .metric strong { font-size: 13pt; }
+      .report-section { margin-top: 12px; }
+      .report-section h3 { font-size: 11pt; break-after: avoid; }
+      .report-pair { display: flex; gap: 14px; align-items: flex-start; break-inside: avoid; }
+      .report-pair .report-section { flex: 1; }
+      .report-sheet .table-wrap { overflow: visible; }
+      .report-sheet table { min-width: 0; font-size: 9pt; }
+      .report-sheet thead { display: table-header-group; }
+      .report-sheet tr { break-inside: avoid; }
+      .report-sheet th, .report-sheet td { padding: 4px 5px; border-color: #cbd5e1; }
+      .report-notes, .report-note { font-size: 8.5pt; color: #455469; }
+    }
     .comparison-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .comparison-table { min-width: 435px; margin-top: 0; }
     .comparison-table .number { white-space: nowrap; }
@@ -323,6 +373,7 @@
         <button class="active" data-nav="blog">Finance Blog</button>
         <button data-nav="tracker">Net Worth Tracker</button>
         <button data-nav="investments">Investment Tracker</button>
+        <button data-nav="month-end-report">Month-End Report</button>
         <button data-nav="calculators">Calculators</button>
       </nav>
     </div>
@@ -535,6 +586,75 @@
           </div>
         </section>
       </div>
+    </section>
+
+    <section id="month-end-report-view" class="view" aria-labelledby="month-end-report-title">
+      <div class="panel report-controls report-screen-only">
+        <div class="panel-head">
+          <h1 id="month-end-report-title">Month-End Report</h1>
+          <button id="month-report-print" class="button" type="button" disabled>Print / Save PDF</button>
+        </div>
+        <div class="report-fields">
+          <div class="field"><label for="month-report-close">Report snapshot</label><select id="month-report-close"></select></div>
+          <div class="field"><label for="month-report-open">Compare from</label><select id="month-report-open"></select></div>
+          <div class="field"><label for="month-report-benchmark">Benchmark</label><select id="month-report-benchmark"></select></div>
+        </div>
+        <p id="month-report-status" class="status" role="status"></p>
+        <div class="button-row">
+          <button id="month-report-review" class="button secondary tiny hidden" type="button">Review Investment Performance</button>
+          <button id="month-report-retry" class="button secondary tiny hidden" type="button">Retry Benchmark</button>
+        </div>
+      </div>
+      <article id="month-report-sheet" class="report-sheet hidden" aria-labelledby="month-report-period-title">
+        <header class="report-heading">
+          <p class="eyebrow">Steady Compass · Month-End Report</p>
+          <h2 id="month-report-period-title"></h2>
+          <p id="month-report-period" class="report-note"></p>
+        </header>
+        <div id="month-report-summary" class="report-summary" aria-label="Saved net worth summary"></div>
+        <section class="report-section" aria-labelledby="month-report-net-title">
+          <h3 id="month-report-net-title">Net Worth Breakdown</h3>
+          <div class="table-wrap" role="region" aria-label="Net worth breakdown table" tabindex="0">
+            <table class="report-table report-wide-table">
+              <thead><tr><th scope="col">Category</th><th scope="col" class="number">Opening (SGD)</th>
+                <th scope="col" class="number">Closing (SGD)</th><th scope="col" class="number">Change (SGD)</th></tr></thead>
+              <tbody id="month-report-net-rows"></tbody>
+            </table>
+          </div>
+          <ul id="month-report-net-notes" class="report-notes"></ul>
+        </section>
+        <div class="report-pair">
+          <section class="report-section" aria-labelledby="month-report-investment-title">
+            <h3 id="month-report-investment-title">Investment Performance</h3>
+            <table class="report-table" aria-label="Investment performance for the selected period">
+              <tbody id="month-report-investment-rows"></tbody>
+            </table>
+            <ul id="month-report-investment-notes" class="report-notes"></ul>
+          </section>
+          <section class="report-section" aria-labelledby="month-report-benchmark-title">
+            <h3 id="month-report-benchmark-title">Benchmark Comparison</h3>
+            <p id="month-report-benchmark-basis" class="report-note"></p>
+            <table id="month-report-benchmark-results" class="report-table" aria-label="Cash-flow-matched benchmark comparison">
+              <tbody id="month-report-benchmark-rows"></tbody>
+            </table>
+            <ul id="month-report-benchmark-notes" class="report-notes"></ul>
+            <p id="month-report-benchmark-sources" class="report-note"></p>
+          </section>
+        </div>
+        <section class="report-section" aria-labelledby="month-report-allocation-title">
+          <h3 id="month-report-allocation-title">Closing Allocation</h3>
+          <p id="month-report-allocation-basis" class="report-note"></p>
+          <div class="table-wrap" role="region" aria-label="Closing allocation table" tabindex="0">
+            <table class="report-table report-wide-table">
+              <thead><tr><th scope="col">Asset class</th><th scope="col" class="number">Value (SGD)</th>
+                <th scope="col" class="number">Actual</th><th scope="col" class="number">Target</th>
+                <th scope="col" class="number">Gap (pp)</th><th scope="col" class="number">Gap (SGD)</th></tr></thead>
+              <tbody id="month-report-allocation-rows"></tbody>
+            </table>
+          </div>
+          <ul id="month-report-allocation-notes" class="report-notes"></ul>
+        </section>
+      </article>
     </section>
 
     <section id="calculators-view" class="view" aria-labelledby="calculators-title">
@@ -1390,6 +1510,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       property: "Property", other: "Other Assets", liabilities: "Liabilities"
     };
     const comparisonCents = value => Math.round(value * 100) || 0;
+    function netWorthAssetGroup(row) {
+      const category = assetCategory(row);
+      if (["oa", "sa", "ma", "ra", "otherCpf"].includes(category)) return "cpf";
+      return category === "bond" ? "investments" : category;
+    }
     function netWorthCategories(book) {
       const values = {
         cash: 0, investments: investmentTotals(book).investments,
@@ -1400,20 +1525,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         values[account.type === "property" ? "property" : "cash"] += number(account.amount);
       }
       for (const row of book.assets) {
-        const category = assetCategory(row);
-        let key = category;
-        if (["oa", "sa", "ma", "ra", "otherCpf"].includes(category)) key = "cpf";
-        if (category === "bond") key = "investments";
-        values[key] += sgdValue(row, book);
+        values[netWorthAssetGroup(row)] += sgdValue(row, book);
       }
       return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, comparisonCents(value)]));
     }
-    function comparisonRow(label, before, after, { total = false, detail = "" } = {}) {
-      const value = amount => amount == null ? "—" : sgdMoney.format(amount / 100);
+    function comparisonRow(label, before, after, { total = false, detail = "", empty = "—" } = {}) {
+      const value = amount => amount == null ? empty : sgdMoney.format(amount / 100);
       const change = before == null || after == null ? null : after - before;
       return `<tr${total ? ' class="comparison-total"' : ""}><th scope="row">${escapeHTML(label)}${detail ? `<small>${escapeHTML(detail)}</small>` : ""}</th>
         <td class="number">${value(before)}</td><td class="number">${value(after)}</td>
-        <td class="number ${change > 0 ? "gain-positive" : change < 0 ? "gain-negative" : ""}"><strong>${change == null ? "—" : signedSGDMoney.format(change / 100)}</strong></td></tr>`;
+        <td class="number ${change > 0 ? "gain-positive" : change < 0 ? "gain-negative" : ""}"><strong>${change == null ? empty : signedSGDMoney.format(change / 100)}</strong></td></tr>`;
     }
     function renderComparisonWaterfall(drivers, totalChange) {
       const canvas = $("#comparison-chart");
@@ -3100,7 +3221,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       benchmarkMarket?.controller?.abort();
       benchmarkMarket = null;
     }
-    async function loadBenchmarkMarket(request, symbol, { from, to }) {
+    async function loadBenchmarkMarket(request, symbol, { from, to }, onSettled) {
       const { controller, key } = request;
       const timeout = setTimeout(() => controller.abort(), 35_000);
       try {
@@ -3109,12 +3230,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           fetchBenchmarkSessions(symbol, historyFrom, to, controller.signal),
           fetchBenchmarkExchangeRates(historyFrom, to, controller.signal)
         ]);
-        if (benchmarkMarket !== request) return;
+        if (controller.signal.aborted) throw new Error("Benchmark request aborted");
         request.history = { ...benchmarkSessionLevels(sessions, from), fx };
         if (benchmarkMarketCache.size >= 8) benchmarkMarketCache.delete(benchmarkMarketCache.keys().next().value);
         benchmarkMarketCache.set(key, { history: request.history, at: Date.now() });
       } catch (error) {
-        if (benchmarkMarket !== request) return;
         request.error = controller.signal.aborted ? "The history request timed out. Refresh Benchmark to try again."
           : error.status === 429 ? "The data service is limiting requests. Try refreshing in a moment."
           : "The history could not be loaded. Refresh Benchmark or import a CSV.";
@@ -3122,23 +3242,47 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       } finally {
         clearTimeout(timeout);
         request.controller = null;
-        if (benchmarkMarket === request && $("#investment-performance-dialog").open) renderInvestmentPerformance();
+        onSettled(request);
       }
     }
-    function benchmarkMarketFor(symbol, period) {
-      const key = `${symbol}/${period.from}/${period.to}`;
-      if (benchmarkMarket?.key === key) return benchmarkMarket;
-      cancelBenchmarkMarket();
+    const benchmarkMarketKey = (symbol, period) => `${symbol}/${period.from}/${period.to}`;
+    function startBenchmarkMarket(symbol, period, onSettled) {
+      const key = benchmarkMarketKey(symbol, period);
       const cached = benchmarkMarketCache.get(key);
       if (cached && Date.now() - cached.at < 15 * 60_000) {
-        benchmarkMarket = { key, history: cached.history };
-        return benchmarkMarket;
+        return { key, history: cached.history };
       }
       benchmarkMarketCache.delete(key);
       const request = { key, controller: new AbortController() };
-      benchmarkMarket = request;
-      loadBenchmarkMarket(request, symbol, period);
+      loadBenchmarkMarket(request, symbol, period, onSettled);
       return request;
+    }
+    function benchmarkMarketFor(symbol, period) {
+      if (benchmarkMarket?.key === benchmarkMarketKey(symbol, period)) return benchmarkMarket;
+      cancelBenchmarkMarket();
+      benchmarkMarket = startBenchmarkMarket(symbol, period, request => {
+        if (benchmarkMarket === request && $("#investment-performance-dialog").open) renderInvestmentPerformance();
+      });
+      return benchmarkMarket;
+    }
+    function benchmarkOptions(series, placeholder) {
+      const option = (key, label) => `<option value="${escapeHTML(key)}">${escapeHTML(label)}</option>`;
+      const group = (label, options) => `<optgroup label="${escapeHTML(label)}">${options.join("")}</optgroup>`;
+      const fixed = automaticBenchmarkGroups.map(([label, choices]) =>
+        group(label, choices.map(([symbol, name]) => option(`auto:${symbol}`, `${name} (${symbol})`))));
+      const local = group("Singapore and Asian benchmarks · CSV", [...csvBenchmarkPresets].map(([symbol, preset]) =>
+        option(`csv:${symbol}`, preset.label)));
+      const imported = [...series].map(([key, rows]) => {
+        const { index, currency, returnType } = rows[0];
+        const label = `${index} · ${currency} · ${benchmarkReturnLabels[returnType].split(" (")[0]}`;
+        return option(key, label);
+      });
+      return [option("", placeholder), ...fixed, local,
+        imported.length ? group("Imported benchmarks", imported) : ""].join("");
+    }
+    function csvBenchmarkMatches(preset, code, series) {
+      const aliases = [code, ...preset.aliases];
+      return [...series.values()].filter(([row]) => row.currency === preset.currency && aliases.includes(row.index.toUpperCase()));
     }
     function refreshBenchmarkSelector() {
       const select = $("#benchmark-series"), previous = select.value, empty = $("#benchmark-empty");
@@ -3149,19 +3293,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         benchmarkSeries = new Map();
         empty.textContent = error.message;
       }
-      const option = (key, label) => `<option value="${escapeHTML(key)}">${escapeHTML(label)}</option>`;
-      const group = (label, options) => `<optgroup label="${escapeHTML(label)}">${options.join("")}</optgroup>`;
-      const fixed = automaticBenchmarkGroups.map(([label, choices]) =>
-        group(label, choices.map(([symbol, name]) => option(`auto:${symbol}`, `${name} (${symbol})`))));
-      const local = group("Singapore and Asian benchmarks · CSV", [...csvBenchmarkPresets].map(([symbol, preset]) =>
-        option(`csv:${symbol}`, preset.label)));
-      const imported = [...benchmarkSeries].map(([key, rows]) => {
-        const { index, currency, returnType } = rows[0];
-        const label = `${index} · ${currency} · ${benchmarkReturnLabels[returnType].split(" (")[0]}`;
-        return option(key, label);
-      });
-      select.innerHTML = [option("", "Choose a benchmark"), ...fixed, local,
-        imported.length ? group("Imported benchmarks", imported) : ""].join("");
+      select.innerHTML = benchmarkOptions(benchmarkSeries, "Choose a benchmark");
       if ([...select.options].some(choice => choice.value === previous)) select.value = previous;
     }
     function renderBenchmarkChart(period, opening, closing, simulation) {
@@ -3234,9 +3366,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       } else {
         cancelBenchmarkMarket();
         if (csvPreset) {
-          const aliases = [csvCode, ...csvPreset.aliases];
-          const matches = [...benchmarkSeries.values()].filter(([row]) =>
-            row.currency === csvPreset.currency && aliases.includes(row.index.toUpperCase()));
+          const matches = csvBenchmarkMatches(csvPreset, csvCode, benchmarkSeries);
           if (matches.length === 1) rows = matches[0];
           if (!rows) {
             notes = `Use Import Benchmark CSV. Enter ${csvCode} in the index column and ${csvPreset.currency} in the currency column.`;
@@ -3347,6 +3477,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (series.length === 1) $("#benchmark-series").value = series[0][0];
         if (performanceReview?.period) renderInvestmentPerformance();
         else renderBenchmarkComparison();
+        if (monthEndReportVisible()) refreshMonthEndReport();
       } catch (error) {
         if (dialog.open && plan === benchmarkImportPlan) {
           $("#benchmark-import-error").textContent = error.message;
@@ -3509,18 +3640,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       $("#performance-flow-details").open = false;
       refreshPerformanceFlows(true);
     }
-    function openInvestmentPerformance(preserveDates = false) {
+    function openInvestmentPerformance(preserveDates = false, requestedPeriod = null) {
       const modal = $("#investment-performance-dialog");
       const from = $("#performance-from"), to = $("#performance-to");
-      const previous = [from.value, to.value];
+      const previous = requestedPeriod ? [requestedPeriod.from, requestedPeriod.to] : [from.value, to.value];
       refreshBenchmarkSelector();
       try {
         const snapshots = loadTracker().snapshots.filter(snapshot => isoDate(snapshot.date)).sort((a, b) => a.date.localeCompare(b.date));
         const dates = [...new Set(snapshots.map(snapshot => snapshot.date))];
         const options = dates.map(date => `<option value="${date}">${dateLabel(date)}</option>`).join("");
         from.innerHTML = to.innerHTML = options;
-        from.value = preserveDates && dates.includes(previous[0]) ? previous[0] : dates.at(-2) || "";
-        to.value = preserveDates && dates.includes(previous[1]) ? previous[1] : dates.at(-1) || "";
+        from.value = (preserveDates || requestedPeriod) && dates.includes(previous[0]) ? previous[0] : dates.at(-2) || "";
+        to.value = (preserveDates || requestedPeriod) && dates.includes(previous[1]) ? previous[1] : dates.at(-1) || "";
         $("#performance-dates").classList.toggle("hidden", dates.length < 2);
         performanceReview = { snapshots, settings: readInvestmentPerformance() };
         selectPerformancePeriod();
@@ -3567,7 +3698,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           state.settings = saved;
           return true;
         });
-        if (updated && state.period === period) $("#performance-save-status").textContent = "Review saved in this browser.";
+        if (updated && state.period === period) {
+          $("#performance-save-status").textContent = "Review saved in this browser.";
+          if (monthEndReportVisible()) renderMonthEndReport();
+        }
       } catch (error) {
         if (performanceReview === state && state.period === period) feedback.textContent = error.message;
       } finally {
@@ -3699,6 +3833,20 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const additions = rows.map(({ key, add }) => ({ key, add, value: portfolio.values[key] + add }));
       return additions.every(row => Number.isSafeInteger(row.value)) ? { total, additions } : null;
     }
+    function allocationTableRows({ values, total }, targets, empty = "—") {
+      return allocationClassKeys.map(key => {
+        const weight = total > 0 ? values[key] / total : null;
+        const target = targets ? targets[key] / 10_000 : null;
+        const gap = weight != null && target != null ? weight - target : null;
+        const amountGap = gap == null ? null : values[key] - Math.round(total * target);
+        return `<tr><th scope="row">${allocationClasses[key]}</th>
+          <td class="number">${total == null ? empty : performanceMoney(values[key])}</td>
+          <td class="number">${weight == null ? empty : allocationPercentage.format(weight)}</td>
+          <td class="number">${target == null ? empty : allocationPercentage.format(target)}</td>
+          <td class="number">${gap == null ? empty : allocationPoints.format(gap * 100)}</td>
+          <td class="number">${amountGap == null ? empty : performanceSignedMoney(amountGap)}</td></tr>`;
+      }).join("");
+    }
     function renderAllocationTargets(book = selectedSnapshot ? selectedSnapshot.positions : tracker,
       date = selectedSnapshot?.date || tracker.valuationDate) {
       let settings, storageIssue = "";
@@ -3708,7 +3856,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         storageIssue = "Saved allocation settings could not be read.";
       }
       const portfolio = allocationPortfolio(book, settings);
-      const { values, total, issues } = portfolio;
+      const { total, issues } = portfolio;
       const targets = settings.targets;
       const complete = total != null;
       $("#allocation-valuation").textContent = [dateLabel(date), selectedSnapshot ? "Saved snapshot" : "Working valuation",
@@ -3719,17 +3867,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       $("#allocation-issues").classList.toggle("hidden", !issues.length);
       $("#allocation-issues-title").textContent = issues.length === 1 ? "1 item to review" : issues.length + " items to review";
       $("#allocation-issue-list").innerHTML = issues.map(issue => "<li>" + escapeHTML(issue) + "</li>").join("");
-      $("#allocation-target-rows").innerHTML = allocationClassKeys.map(key => {
-        const weight = total > 0 ? values[key] / total : null;
-        const target = targets ? targets[key] / 10_000 : null;
-        const gap = weight != null && target != null ? weight - target : null;
-        const amountGap = gap == null ? null : values[key] - Math.round(total * target);
-        return '<tr><th scope="row">' + allocationClasses[key] + '</th><td class="number">' + performanceMoney(complete ? values[key] : null)
-          + '</td><td class="number">' + (weight == null ? "—" : allocationPercentage.format(weight))
-          + '</td><td class="number">' + (target == null ? "—" : allocationPercentage.format(target))
-          + '</td><td class="number">' + (gap == null ? "—" : allocationPoints.format(gap * 100))
-          + '</td><td class="number">' + performanceSignedMoney(amountGap) + '</td></tr>';
-      }).join("");
+      $("#allocation-target-rows").innerHTML = allocationTableRows(portfolio, targets);
       const input = $("#allocation-contribution");
       input.disabled = !complete || !targets;
       const contribution = input.validity.valid ? performanceCents(input.valueAsNumber) : null;
@@ -3854,6 +3992,317 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       $("#allocation-contribution").addEventListener("input", () => renderAllocationTargets());
       window.addEventListener("storage", event => {
         if (event.key === ALLOCATION_KEY || event.key === null) renderAllocationTargets();
+      });
+    }
+
+    const monthEndLabel = new Intl.DateTimeFormat("en-SG", { month: "long", year: "numeric", timeZone: "UTC" });
+    const reportMoney = cents => cents == null ? "-" : performanceMoney(cents);
+    const reportSignedMoney = cents => cents == null ? "-" : performanceSignedMoney(cents);
+    const reportReturn = rate => rate == null ? "-" : performancePercent.format(rate);
+    const reportHasRate = (row, book) => row.currency === "SGD" || positive(number(book.fx?.[row.currency]));
+    const monthEndReportVisible = () => $("#month-end-report-view").classList.contains("active");
+    let monthReportSnapshots = [], monthReportBenchmarks = new Map(), monthReportMarket = null;
+    let monthReportSnapshotIssue = "", monthReportBenchmarkIssue = "";
+
+    function monthReportSnapshot(snapshot) {
+      const notes = [];
+      if (!snapshot) return { amounts: {}, groups: null, difference: null, notes };
+      const book = snapshot.positions, date = dateLabel(snapshot.date);
+      let groups = null, calculated = null;
+      if (!book) {
+        notes.push(`${date} has saved totals only.`);
+      } else {
+        groups = netWorthCategories(book);
+        const incomplete = new Set();
+        const holdings = performanceHoldings(snapshot);
+        if (holdings.cents == null) {
+          incomplete.add("investments");
+          notes.push(`Investment breakdown for ${date} · ${holdings.issue.toLowerCase()}.`);
+        }
+        for (const row of book.assets || []) {
+          if (number(row.amount) !== 0 && !reportHasRate(row, book)) incomplete.add(netWorthAssetGroup(row));
+        }
+        if ((book.liabilities || []).some(row => number(row.amount) !== 0 && !reportHasRate(row, book))) {
+          incomplete.add("liabilities");
+        }
+        for (const key of incomplete) {
+          groups[key] = null;
+          if (key !== "investments") notes.push(`${date} ${comparisonCategories[key].toLowerCase()} needs an exchange rate.`);
+        }
+        if (!incomplete.size) calculated = totals(book);
+        else notes.push(`Net worth totals for ${date} are shown as saved.`);
+      }
+      const amounts = Object.fromEntries(["netWorth", "liquid"].map(key => [key, performanceCents(snapshot[key] ?? calculated?.[key])]));
+      const figures = Object.values(groups || {});
+      const difference = figures.length && figures.every(value => value != null) && amounts.netWorth != null
+        ? amounts.netWorth - figures.reduce((sum, value) => sum + value, 0) : null;
+      return { amounts, groups, difference, notes };
+    }
+    function renderMonthReportNetWorth(opening, closing) {
+      const before = monthReportSnapshot(opening), after = monthReportSnapshot(closing);
+      const changed = before.amounts.netWorth == null || after.amounts.netWorth == null ? null : after.amounts.netWorth - before.amounts.netWorth;
+      $("#month-report-summary").innerHTML = [
+        ["Closing net worth", reportMoney(after.amounts.netWorth)],
+        ["Net worth change", reportSignedMoney(changed)],
+        ["Closing liquid net worth", reportMoney(after.amounts.liquid)]
+      ].map(([label, value]) => `<div class="metric"><span>${label}</span><strong>${value}</strong></div>`).join("");
+      const rows = before.groups || after.groups ? Object.entries(comparisonCategories).map(([key, label]) =>
+        comparisonRow(label, before.groups?.[key], after.groups?.[key], { empty: "-" })) : [];
+      if (before.difference || after.difference) {
+        rows.push(comparisonRow("Difference in saved totals", before.difference, after.difference, { empty: "-" }));
+      }
+      rows.push(comparisonRow("Saved net worth", before.amounts.netWorth, after.amounts.netWorth, { total: true, empty: "-" }));
+      rows.push(comparisonRow("Liquid net worth", before.amounts.liquid, after.amounts.liquid, { empty: "-" }));
+      $("#month-report-net-rows").innerHTML = rows.join("");
+      renderMonthReportNotes("net", [...before.notes, ...after.notes]);
+    }
+    function monthReportEndpoint(snapshot, reviews) {
+      if (!snapshot) return { value: null, notes: [] };
+      const holdings = performanceHoldings(snapshot), date = dateLabel(snapshot.date);
+      const cash = performanceCashValue(reviews?.cash[snapshot.date], performanceCashChoices(snapshot));
+      const notes = [];
+      if (holdings.cents == null) notes.push(`${date} · ${holdings.issue.toLowerCase()}.`);
+      if (snapshot.positions && !Number.isSafeInteger(cash)) {
+        notes.push(reviews?.cash[snapshot.date] ? `Investment cash is unavailable for ${date}.`
+          : `Save the investment cash selection for ${date} in Investment Performance.`);
+      }
+      const value = holdings.cents != null && Number.isSafeInteger(cash) ? holdings.cents + cash : null;
+      if (value != null && !Number.isSafeInteger(value)) notes.push(`Portfolio value is outside the supported range for ${date}.`);
+      return { value: Number.isSafeInteger(value) ? value : null, notes };
+    }
+    function monthReportPerformance(opening, closing, reviews, entries) {
+      const first = monthReportEndpoint(opening, reviews), last = monthReportEndpoint(closing, reviews);
+      const notes = [...first.notes, ...last.notes];
+      const period = opening ? { from: opening.date, to: closing.date } : null;
+      const ledger = period && entries ? performanceFlows(period.from, period.to, entries) : null;
+      const confirmed = Boolean(ledger && reviews?.confirmed[`${period.from}/${period.to}`] === ledger.signature);
+      if (!reviews) notes.push("Saved performance reviews are unavailable.");
+      if (!period) notes.push("Choose an earlier saved snapshot for period cash flows and returns.");
+      else if (!ledger) notes.push("Saved investment activity is unavailable.");
+      else if (!confirmed) notes.push("Confirm and save the recorded cash flows for this period in Investment Performance.");
+      const ready = confirmed && first.value != null && last.value != null;
+      const gain = ready ? last.value - first.value - ledger.net : null;
+      const rate = ready ? moneyWeightedPerformance(period.from, period.to, first.value, last.value, ledger.flows) : null;
+      if (ready && rate == null) notes.push("A money-weighted return is unavailable for this cash-flow pattern.");
+      return { opening: first.value, closing: last.value, period, ledger, confirmed, ready, gain, rate, notes };
+    }
+    function reportMetricRows(items) {
+      return items.map(([label, value]) =>
+        `<tr><th scope="row">${escapeHTML(label)}</th><td class="number">${escapeHTML(value)}</td></tr>`).join("");
+    }
+    function renderMonthReportNotes(section, notes) {
+      $("#month-report-" + section + "-notes").innerHTML = notes.map(note => `<li>${escapeHTML(note)}</li>`).join("");
+    }
+    function renderMonthReportPerformance(opening, closing) {
+      let reviews = null, entries = null;
+      try { reviews = readInvestmentPerformance(); } catch { /* The report labels unavailable reviews. */ }
+      try { entries = readInvestmentActivity(); } catch { /* The report labels unavailable activity. */ }
+      const perf = monthReportPerformance(opening, closing, reviews, entries);
+      $("#month-report-investment-rows").innerHTML = reportMetricRows([
+        ["Opening portfolio", reportMoney(perf.opening)],
+        ["Closing portfolio", reportMoney(perf.closing)],
+        ["Recorded deposits", reportMoney(perf.ledger?.deposits)],
+        ["Recorded withdrawals", reportMoney(perf.ledger?.withdrawals)],
+        ["Net recorded contributions", reportSignedMoney(perf.ledger?.net)],
+        ["Investment gain / loss", reportSignedMoney(perf.gain)],
+        ["Money-weighted return", reportReturn(perf.rate)]
+      ]);
+      renderMonthReportNotes("investment", perf.notes);
+      return perf;
+    }
+    function cancelMonthReportMarket() {
+      monthReportMarket?.controller?.abort();
+      monthReportMarket = null;
+    }
+    function monthReportMarketFor(symbol, period) {
+      if (monthReportMarket?.key === benchmarkMarketKey(symbol, period)) return monthReportMarket;
+      cancelMonthReportMarket();
+      monthReportMarket = startBenchmarkMarket(symbol, period, request => {
+        if (monthReportMarket === request && monthEndReportVisible()) renderMonthEndReport();
+      });
+      return monthReportMarket;
+    }
+    function renderMonthReportBenchmark(perf) {
+      const select = $("#month-report-benchmark"), choice = select.value;
+      const notes = [];
+      let basis = "", sources = "", result = null, loading = false, retry = false;
+      if (!choice) {
+        cancelMonthReportMarket();
+        if (monthReportBenchmarkIssue) notes.push(monthReportBenchmarkIssue);
+        else notes.push("Select a benchmark to compare this period.");
+      } else {
+        const symbol = choice.startsWith("auto:") ? choice.slice(5) : "";
+        const code = choice.startsWith("csv:") ? choice.slice(4) : "";
+        const preset = csvBenchmarkPresets.get(code);
+        let rows = monthReportBenchmarks.get(choice);
+        let missingSession = null;
+        if (symbol) {
+          const label = select.selectedOptions[0].textContent;
+          basis = `${label} · ETF total-return estimate in SGD with recorded distributions reinvested`;
+          sources = 'Market data from <a href="https://www.dolthub.com/repositories/post-no-preference/stocks" rel="noopener noreferrer" target="_blank">DoltHub</a> (CC BY-SA 4.0) and ECB exchange rates via <a href="https://frankfurter.dev/" rel="noopener noreferrer" target="_blank">Frankfurter</a>.';
+          if (perf.period && perf.period.to <= todayISO()) {
+            const market = monthReportMarketFor(symbol, perf.period);
+            loading = Boolean(market.controller);
+            retry = Boolean(market.error);
+            if (market.history) {
+              rows = automaticBenchmarkRows(market.history, { ...perf.period, ledger: perf.ledger }, monthReportSnapshots);
+              missingSession = market.history.missingSession;
+            } else if (loading) notes.push("Loading benchmark history.");
+            else if (market.error) notes.push("Benchmark history is unavailable. Retry the benchmark or choose an imported series.");
+          } else {
+            cancelMonthReportMarket();
+            if (perf.period) notes.push("Automatic benchmark history is available for today and earlier.");
+          }
+        } else {
+          cancelMonthReportMarket();
+          if (preset) {
+            const matches = csvBenchmarkMatches(preset, code, monthReportBenchmarks);
+            if (matches.length === 1) rows = matches[0];
+            else {
+              basis = preset.label;
+              notes.push(matches.length ? "Choose the imported series to use for this benchmark."
+                : `Import daily ${code} levels in Investment Performance to compare this benchmark.`);
+            }
+          }
+          if (rows) {
+            const first = rows[0];
+            basis = `${first.index} · ${benchmarkReturnLabels[first.returnType]} · ${first.currency}${first.currency === "SGD" ? "" : " converted to SGD"}`;
+          }
+        }
+        if (!perf.period) notes.push("Choose an earlier snapshot for the benchmark comparison.");
+        else if (rows) {
+          const flows = perf.ledger?.flows || [];
+          result = benchmarkSimulation(rows, monthReportSnapshots, {
+            ...perf.period, opening: perf.ready ? perf.opening : null, flows, useSnapshotFx: !symbol
+          });
+          if (missingSession) notes.push(`ETF history is incomplete on ${dateLabel(missingSession)}.`);
+          else if (result.missingLevels.length) notes.push(`Benchmark levels needed for ${result.missingLevels.map(dateLabel).join(", ")}.`);
+          if (result.missingFx.length) notes.push(`Benchmark exchange rates needed for ${result.missingFx.map(dateLabel).join(", ")}.`);
+          if (!perf.ready) notes.push("The matched return requires both portfolio valuations and confirmed cash flows.");
+          if (result.issue) notes.push(result.issue);
+          if (result.values && result.rate == null) notes.push("A money-weighted benchmark return is unavailable for this cash-flow pattern.");
+          if (symbol) {
+            const dates = new Set([perf.period.from, perf.period.to, ...flows.map(flow => flow.date)]);
+            for (const row of rows.filter(row => dates.has(row.date))) {
+              const earlier = [row.priceDate && row.priceDate !== row.date ? `close ${dateLabel(row.priceDate)}` : "",
+                row.fxDate && row.fxDate !== row.date ? `FX ${dateLabel(row.fxDate)}` : ""].filter(Boolean);
+              if (earlier.length) notes.push(`${dateLabel(row.date)} used ${earlier.join(" and ")}.`);
+            }
+          }
+        }
+      }
+      const difference = perf.rate != null && result?.rate != null ? `${benchmarkSpread.format(100 * (perf.rate - result.rate))} pp` : "-";
+      $("#month-report-benchmark-basis").textContent = basis;
+      $("#month-report-benchmark-sources").innerHTML = sources;
+      $("#month-report-benchmark-results").classList.toggle("hidden", !choice);
+      $("#month-report-benchmark-rows").innerHTML = choice ? reportMetricRows([
+        ["Portfolio return", reportReturn(perf.rate)],
+        ["Matched benchmark return", reportReturn(result?.rate)],
+        ["Return difference", difference],
+        ["Benchmark move (SGD)", reportReturn(result?.indexMove)]
+      ]) : "";
+      renderMonthReportNotes("benchmark", notes);
+      $("#month-report-retry").classList.toggle("hidden", !retry);
+      return loading;
+    }
+    function renderMonthReportAllocation(snapshot) {
+      let settings = emptyAllocationSettings();
+      const notes = [];
+      try { settings = readAllocationSettings(); }
+      catch { notes.push("Saved allocation settings are unavailable."); }
+      const allocation = allocationPortfolio(snapshot.positions, settings);
+      $("#month-report-allocation-basis").textContent = settings.targets ? "Compared with the targets currently saved in this browser."
+        : "Set allocation targets in the Investment Tracker to see target gaps.";
+      $("#month-report-allocation-rows").innerHTML = allocationTableRows(allocation, settings.targets, "-");
+      if (allocation.total != null && allocation.total <= 0) notes.push("Percentage gaps require a positive portfolio value.");
+      renderMonthReportNotes("allocation", [...notes, ...allocation.issues]);
+    }
+    function monthReportDefaultOpening(snapshots, closeDate) {
+      if (!closeDate) return "";
+      const lastDay = new Date(Date.parse(closeDate.slice(0, 7) + "-01") - DAY_MS).toISOString().slice(0, 10);
+      const priorMonth = lastDay.slice(0, 7);
+      return snapshots.filter(snapshot => snapshot.date.slice(0, 7) === priorMonth).at(-1)?.date || "";
+    }
+    function setMonthReportOpening(preserve) {
+      const closingDate = $("#month-report-close").value;
+      const earlier = monthReportSnapshots.filter(snapshot => snapshot.date < closingDate);
+      const select = $("#month-report-open"), previous = select.value;
+      select.innerHTML = '<option value="">Closing figures only</option>' + earlier.map(snapshot =>
+        `<option value="${snapshot.date}">${dateLabel(snapshot.date)}</option>`).join("");
+      select.value = preserve && (previous === "" || earlier.some(snapshot => snapshot.date === previous))
+        ? previous : monthReportDefaultOpening(earlier, closingDate);
+      select.disabled = !earlier.length;
+    }
+    function refreshMonthEndReport() {
+      const select = $("#month-report-close"), previous = select.value;
+      monthReportSnapshotIssue = "";
+      try {
+        monthReportSnapshots = loadTracker().snapshots.filter(snapshot => isoDate(snapshot.date))
+          .sort((a, b) => a.date.localeCompare(b.date));
+      } catch {
+        monthReportSnapshots = [];
+        monthReportSnapshotIssue = "Saved snapshots are unavailable in this browser.";
+      }
+      select.innerHTML = monthReportSnapshots.map(snapshot =>
+        `<option value="${snapshot.date}">${dateLabel(snapshot.date)}</option>`).join("") || '<option value="">No saved snapshots</option>';
+      select.disabled = !monthReportSnapshots.length;
+      const next = [previous, selectedSnapshot?.date].find(date => monthReportSnapshots.some(snapshot => snapshot.date === date));
+      select.value = next || monthReportSnapshots.at(-1)?.date || "";
+      setMonthReportOpening(Boolean(previous && previous === select.value));
+
+      const benchmark = $("#month-report-benchmark"), last = benchmark.value;
+      monthReportBenchmarkIssue = "";
+      try { monthReportBenchmarks = new Map(groupBenchmarkLevels(readBenchmarkLevels())); }
+      catch {
+        monthReportBenchmarks = new Map();
+        monthReportBenchmarkIssue = "Saved benchmark levels are unavailable in this browser.";
+      }
+      benchmark.innerHTML = benchmarkOptions(monthReportBenchmarks, "No benchmark");
+      if ([...benchmark.options].some(option => option.value === last)) benchmark.value = last;
+      renderMonthEndReport();
+    }
+    function renderMonthEndReport() {
+      const opening = monthReportSnapshots.find(snapshot => snapshot.date === $("#month-report-open").value);
+      const closing = monthReportSnapshots.find(snapshot => snapshot.date === $("#month-report-close").value);
+      $("#month-report-sheet").classList.toggle("hidden", !closing);
+      $("#month-report-print").disabled = true;
+      $("#month-report-benchmark").disabled = !opening;
+      $("#month-report-review").classList.toggle("hidden", !opening);
+      $("#month-report-status").textContent = closing ? "" : monthReportSnapshotIssue || "Save a snapshot in the tracker to create a report.";
+      if (!closing) {
+        cancelMonthReportMarket();
+        $("#month-report-retry").classList.add("hidden");
+        return;
+      }
+      $("#month-report-period-title").textContent = monthEndLabel.format(new Date(closing.date));
+      $("#month-report-period").textContent = opening ? `${dateLabel(opening.date)} to ${dateLabel(closing.date)} · Amounts in SGD`
+        : `${dateLabel(closing.date)} · Closing figures · Amounts in SGD`;
+      renderMonthReportNetWorth(opening, closing);
+      const perf = renderMonthReportPerformance(opening, closing);
+      const loading = renderMonthReportBenchmark(perf);
+      renderMonthReportAllocation(closing);
+      $("#month-report-print").disabled = loading;
+    }
+    function bindMonthEndReport() {
+      $("#month-report-close").addEventListener("change", () => { setMonthReportOpening(false); renderMonthEndReport(); });
+      $("#month-report-open").addEventListener("change", renderMonthEndReport);
+      $("#month-report-benchmark").addEventListener("change", renderMonthEndReport);
+      $("#month-report-print").addEventListener("click", () => window.print());
+      $("#month-report-review").addEventListener("click", () => openInvestmentPerformance(false, {
+        from: $("#month-report-open").value, to: $("#month-report-close").value
+      }));
+      $("#month-report-retry").addEventListener("click", () => {
+        if (monthReportMarket) benchmarkMarketCache.delete(monthReportMarket.key);
+        cancelMonthReportMarket();
+        renderMonthEndReport();
+      });
+      window.addEventListener("storage", event => {
+        if (monthEndReportVisible() && [null, TRACKER_KEY, ACTIVITY_KEY, PERFORMANCE_KEY, BENCHMARK_KEY, ALLOCATION_KEY].includes(event.key)) {
+          refreshMonthEndReport();
+        }
+      });
+      document.addEventListener("backup-restored", () => {
+        if (monthEndReportVisible()) refreshMonthEndReport();
       });
     }
 
@@ -4791,6 +5240,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (!document.getElementById(view + "-view")?.classList.contains("view")) view = "blog";
       $$(".view").forEach(section => section.classList.toggle("active", section.id === `${view}-view`));
       $$("[data-nav]").forEach(button => button.classList.toggle("active", button.dataset.nav === view));
+      document.body.classList.toggle("month-report-active", view === "month-end-report");
+      if (view === "month-end-report") refreshMonthEndReport();
+      else cancelMonthReportMarket();
       if (view === "tracker") renderTracker();
       if (view === "investments") renderInvestmentTracker();
       if (view === "calculators") showCalculator(activeCalculator);
@@ -4806,6 +5258,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       bindInvestmentActivity();
       bindInvestmentPerformance();
       bindAllocationTargets();
+      bindMonthEndReport();
       $("#comparison-dates").addEventListener("change", renderSnapshotComparison);
       $("#start-month-form").addEventListener("submit", event => {
         event.preventDefault();
